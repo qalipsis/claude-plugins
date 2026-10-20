@@ -1,0 +1,795 @@
+{
+  "model": "claude-opus-5",
+  "runs_per_query": 3,
+  "description": "Use when the user wants to create, extend, debug or fix a QALIPSIS load-test scenario in Kotlin, or produce its qalipsis.yml. Covers: a new scenario from an intent, a HAR capture, cURL commands or an OpenAPI specification; changes to an existing scenario (adding a Kafka, SQL or other join or verification, new steps, assertions such as a p95 limit); fixes (compile errors, a startup error about execution-profile stage percentages not summing to 100); and scenarios inside a QALIPSIS bootstrap-project. Also trigger when the user mentions QALIPSIS, a load or performance test, minions, ramp-up stages or an injection profile, even without saying \"QALIPSIS scenario\". Do not use for other load-testing tools (Gatling, k6), for developing QALIPSIS itself (head, factory, plugins), for deploying factories, or for reading a finished campaign report.",
+  "runs_skipped_by_budget": 2,
+  "positive_trigger_rate": 1.0,
+  "positive_runs": 30,
+  "negative_trigger_rate": 0.0,
+  "negative_runs": 28,
+  "passes_ac12": false,
+  "results": [
+    {
+      "query": "I exported our checkout flow from Chrome as checkout.har \u2014 can you turn it into a load test with QALIPSIS? about 300 users",
+      "should_trigger": true,
+      "triggered": true,
+      "tools": [
+        "Bash",
+        "Skill qalipsis-scenarios:qalipsis-scenario"
+      ],
+      "reply": "",
+      "stopped_at_skill": true
+    },
+    {
+      "query": "need a perf test for POST /api/orders on orders.staging.acme.io, 500 users ramping over 3 min, kotlin please",
+      "should_trigger": true,
+      "triggered": true,
+      "tools": [
+        "Skill qalipsis-scenarios:qalipsis-scenario"
+      ],
+      "reply": "",
+      "stopped_at_skill": true
+    },
+    {
+      "query": "we have an openapi.yaml for the payments api, i want to stress the createPayment operation with oauth2 client credentials",
+      "should_trigger": true,
+      "triggered": true,
+      "tools": [
+        "Bash",
+        "Skill qalipsis-scenarios:qalipsis-scenario"
+      ],
+      "reply": "",
+      "stopped_at_skill": true
+    },
+    {
+      "query": "turn these curl commands into a qalipsis scenario (login then list cart then checkout):\ncurl -X POST https://shop.acme.io/api/login -H 'Content-Type: application/json' -d '{\"user\":\"joe\",\"password\":\"x\"}'\ncurl https://shop.acme.io/api/cart -H 'Authorization: Bearer TOKEN'\ncurl -X POST https://shop.acme.io/api/checkout -H 'Authorization: Bearer TOKEN' -d '{\"cart\":\"c1\"}'",
+      "should_trigger": true,
+      "triggered": true,
+      "tools": [
+        "Skill qalipsis-scenarios:qalipsis-scenario"
+      ],
+      "reply": "",
+      "stopped_at_skill": true
+    },
+    {
+      "query": "our pricing engine is a TCP service on 9100, how do I load test it with minions reusing one connection?",
+      "should_trigger": true,
+      "triggered": true,
+      "tools": [
+        "Bash",
+        "Skill qalipsis-scenarios:qalipsis-scenario"
+      ],
+      "reply": "",
+      "stopped_at_skill": true
+    },
+    {
+      "query": "write the qalipsis.yml for my scenario so the events go to elasticsearch and the html report lands in build/reports",
+      "should_trigger": true,
+      "triggered": true,
+      "tools": [
+        "Bash",
+        "Skill qalipsis-scenarios:qalipsis-scenario"
+      ],
+      "reply": "",
+      "stopped_at_skill": true
+    },
+    {
+      "query": "my scenario fails at startup: 'The sum of the percentages of all execution profile stages should be 100% but was 200%'",
+      "should_trigger": true,
+      "triggered": true,
+      "tools": [
+        "Skill qalipsis-scenarios:qalipsis-scenario"
+      ],
+      "reply": "",
+      "stopped_at_skill": true
+    },
+    {
+      "query": "I need to simulate 2000 IoT devices publishing MQTT readings every 5s and check the aggregates land in redis",
+      "should_trigger": true,
+      "triggered": true,
+      "tools": [
+        "Skill qalipsis-scenarios:qalipsis-scenario"
+      ],
+      "reply": "",
+      "stopped_at_skill": true
+    },
+    {
+      "query": "can you add a join to my existing scenario so it verifies the order reached the kafka topic within 2s?",
+      "should_trigger": true,
+      "triggered": true,
+      "tools": [
+        "Bash",
+        "Read",
+        "Read",
+        "Skill qalipsis-scenarios:qalipsis-scenario"
+      ],
+      "reply": "",
+      "stopped_at_skill": true
+    },
+    {
+      "query": "set up a load test in our bootstrap-project that hits /api/search and asserts p95 under 300ms",
+      "should_trigger": true,
+      "triggered": true,
+      "tools": [
+        "Bash",
+        "Bash",
+        "Read",
+        "Skill qalipsis-scenarios:qalipsis-scenario"
+      ],
+      "reply": "",
+      "stopped_at_skill": true
+    },
+    {
+      "query": "write a gatling simulation for the login endpoint, 200 users over a minute",
+      "should_trigger": false,
+      "triggered": false,
+      "tools": [
+        "Bash",
+        "Bash",
+        "Read",
+        "ToolSearch",
+        "Write"
+      ],
+      "reply": "Plan written to `/Users/ericjesse/.claude/plans/write-a-gatling-simulation-replicated-sunset.md`.\n\n**The shape of it:**\n\n- `build.gradle.kts` \u2014 add `io.gatling.gradle` alongside the existing QALIPSIS plugins. Gatling gets its own `src/gatling/kotlin` source set, so `OrderScenario.kt` is untouched.\n- `LoginSimulation.kt` \u2014 Gatling Kotlin DSL. `rampUsers(200).during(60.seconds)`, base URL from a `http.base-url` system property (matching the convention in `OrderScenario.kt:22`), CSV feeder for credentials, `status().shouldBe(200)` check plus a token extraction, and a global assertion that fails t"
+    },
+    {
+      "query": "generate a k6 script hitting /api/products with 50 VUs",
+      "should_trigger": false,
+      "triggered": false,
+      "tools": [
+        "Bash",
+        "Bash",
+        "Read",
+        "Write",
+        "ToolSearch"
+      ],
+      "reply": "The plan is written to `/Users/ericjesse/.claude/plans/generate-a-k6-script-staged-chipmunk.md`.\n\n**Summary**\n\nAdd a standalone `k6/products.js` (plus a short `k6/README.md`), leaving the QALIPSIS Gradle/Kotlin project untouched since k6 runs from its own CLI.\n\n- `ramping-vus` executor: 0 \u2192 50 VUs over 15s, hold 1m, ramp down 15s \u2014 mirroring the rhythm of the existing `OrderScenario`. All of it overridable via `-e VUS=`, `-e DURATION=`, etc.\n- `BASE_URL` defaults to `http://localhost:8080`, matching the `http.base-url` default in `OrderScenario.kt:22`.\n- `GET /api/products` with checks on stat"
+    },
+    {
+      "query": "the campaign stays IN_PROGRESS in core/oss/head after every factory completes \u2014 where's the bug?",
+      "should_trigger": false,
+      "triggered": false,
+      "tools": [
+        "Bash",
+        "Bash",
+        "Bash",
+        "Bash",
+        "Bash",
+        "Bash",
+        "Agent",
+        "Agent",
+        "Bash",
+        "Bash",
+        "Bash",
+        "Bash",
+        "Bash",
+        "Bash",
+        "Bash",
+        "Bash",
+        "Bash",
+        "Bash",
+        "Bash"
+      ],
+      "reply": "",
+      "stopped_by_call_cap": true
+    },
+    {
+      "query": "look at this har and tell me why our landing page takes 4s to load",
+      "should_trigger": false,
+      "triggered": false,
+      "tools": [
+        "Bash",
+        "Bash",
+        "Bash",
+        "Bash",
+        "Bash",
+        "ToolSearch"
+      ],
+      "reply": "I can't answer the question as asked \u2014 none of these HARs is a landing page load. Here's what they actually are.\n\n## What's in `~/Downloads`\n\nFive Firefox captures, all taken 2026-08-21, all against your **local DDEV box** (`qalipsis.ddev.site:8443`, `serverIPAddress: 127.0.0.1`):\n\n| File | Entries | Page context |\n|---|---|---|\n| `qalipsis.ddev.site_Archive [16-10-18]` | 3 | `/pricing/` |\n| `\u2026mollie_cancel_\u2026 [22-30-47]` | 1 | `/cancel-subscription/` |\n| `\u2026mollie_checkout_\u2026 [15-52, 15-54, 16-15]` | 1 each | `/pricing/` |\n\nEvery entry is an XHR to `/wp-json/qal-pricing/v1/mollie/*`. There is **"
+    },
+    {
+      "query": "generate a kotlin client from this openapi spec with openapi-generator",
+      "should_trigger": false,
+      "triggered": false,
+      "tools": [
+        "Bash",
+        "Bash",
+        "Bash",
+        "ToolSearch",
+        "Read",
+        "Bash",
+        "Write"
+      ],
+      "reply": "I can't generate anything yet \u2014 **there's no OpenAPI spec here.** I searched the project and its parent directory for `*openapi*`, `*swagger*`, `*.yaml`, `*.yml` and `*.json` and found nothing but the plugin's own `plugin.json`. Nothing was attached to your message either. Send me the file path or a URL and I'll proceed.\n\nI wrote the plan for everything that doesn't depend on the spec's contents: `/Users/ericjesse/.claude/plans/generate-a-kotlin-client-delightful-lark.md`\n\nTwo things worth your input before I execute:\n\n**1. Models only, not the full client.** This is a QALIPSIS project \u2014 `Orde"
+    },
+    {
+      "query": "how do I deploy qalipsis factories on kubernetes with 4 replicas and the helm chart?",
+      "should_trigger": false,
+      "triggered": false,
+      "tools": [
+        "Bash",
+        "Bash",
+        "ToolSearch",
+        "WebSearch",
+        "WebSearch",
+        "WebFetch",
+        "WebSearch",
+        "WebFetch",
+        "WebFetch",
+        "WebFetch",
+        "WebFetch",
+        "ToolSearch"
+      ],
+      "reply": "",
+      "stopped_by_call_cap": true
+    },
+    {
+      "query": "i'm writing a new qalipsis plugin for NATS, which interface does the step converter implement?",
+      "should_trigger": false,
+      "triggered": false,
+      "tools": [
+        "Bash",
+        "Bash",
+        "Bash",
+        "Bash",
+        "Bash",
+        "Bash",
+        "Bash",
+        "Bash",
+        "Bash",
+        "Bash"
+      ],
+      "reply": "`io.qalipsis.api.steps.StepSpecificationConverter<SPEC : StepSpecification<*, *, *>>`, from `qalipsis-api-common` (verified against the 0.18.4 sources jar in your Gradle cache):\n\n```kotlin\n@Requires(env = [\"standalone\", \"factory\"])\ninterface StepSpecificationConverter<SPEC : StepSpecification<*, *, *>> {\n    fun support(stepSpecification: StepSpecification<*, *, *>): Boolean = true\n    suspend fun <I, O> convert(creationContext: StepCreationContext<SPEC>)\n}\n```\n\nSo for NATS you'd write e.g. `NatsConsumerStepSpecificationConverter : StepSpecificationConverter<NatsConsumerStepSpecification<*>>`,"
+    },
+    {
+      "query": "write a mockk unit test for OrderService.createOrder with assertk assertions",
+      "should_trigger": false,
+      "triggered": false,
+      "tools": [
+        "Agent",
+        "Bash",
+        "Bash",
+        "Bash",
+        "Bash",
+        "ToolSearch",
+        "Write",
+        "ToolSearch"
+      ],
+      "reply": "",
+      "stopped_by_call_cap": true
+    },
+    {
+      "query": "this curl gets a 403 but postman works, which header is missing?",
+      "should_trigger": false,
+      "triggered": false,
+      "tools": [],
+      "reply": "I can help, but I need to see the actual curl command \u2014 you haven't pasted it yet.\n\nAlso worth noting: I can't diff it against your Postman request unless you share that side too. The most useful things to paste:\n\n1. **The curl command** (redact tokens/cookies, but keep the header *names*)\n2. **Postman's generated curl** \u2014 in Postman, click the `</>` \"Code\" button on the right sidebar, pick **cURL**, and copy. That gives you the exact header set Postman is sending, including ones it adds implicitly.\n\nDiffing those two is almost always enough to spot it.\n\n**Common culprits** when curl 403s but "
+    },
+    {
+      "query": "our qalipsis campaign report shows 12% failures on checkout, help me read the html report",
+      "should_trigger": false,
+      "triggered": false,
+      "tools": [
+        "Bash",
+        "Bash",
+        "Bash",
+        "Bash",
+        "Read",
+        "ToolSearch",
+        "Bash",
+        "Write"
+      ],
+      "reply": "I can't read the report yet \u2014 **it isn't in this workspace**, and two things suggest it didn't come from the code that's here.\n\n**The report is missing.** `shop-load-tests` has four files and no `build/` directory, so it's never been run here. QALIPSIS writes HTML to `build/reports/qalipsis/html` (`references/reports.md:46-48`); that path doesn't exist, there's no `qalipsis.yml`, and nothing matching turned up in Downloads, Desktop or Documents.\n\n**There's no \"checkout\" step in this code.** `OrderScenario.kt` has one scenario, `post-orders`, with three steps: `start-orders`, `post-order` (POST"
+    },
+    {
+      "query": "I exported our checkout flow from Chrome as checkout.har \u2014 can you turn it into a load test with QALIPSIS? about 300 users",
+      "should_trigger": true,
+      "triggered": true,
+      "tools": [
+        "Bash",
+        "Bash",
+        "Read",
+        "Bash",
+        "Skill qalipsis-scenarios:qalipsis-scenario"
+      ],
+      "reply": "",
+      "stopped_at_skill": true
+    },
+    {
+      "query": "need a perf test for POST /api/orders on orders.staging.acme.io, 500 users ramping over 3 min, kotlin please",
+      "should_trigger": true,
+      "triggered": true,
+      "tools": [
+        "Skill qalipsis-scenarios:qalipsis-scenario"
+      ],
+      "reply": "",
+      "stopped_at_skill": true
+    },
+    {
+      "query": "we have an openapi.yaml for the payments api, i want to stress the createPayment operation with oauth2 client credentials",
+      "should_trigger": true,
+      "triggered": true,
+      "tools": [
+        "Bash",
+        "Skill qalipsis-scenarios:qalipsis-scenario"
+      ],
+      "reply": "",
+      "stopped_at_skill": true
+    },
+    {
+      "query": "turn these curl commands into a qalipsis scenario (login then list cart then checkout):\ncurl -X POST https://shop.acme.io/api/login -H 'Content-Type: application/json' -d '{\"user\":\"joe\",\"password\":\"x\"}'\ncurl https://shop.acme.io/api/cart -H 'Authorization: Bearer TOKEN'\ncurl -X POST https://shop.acme.io/api/checkout -H 'Authorization: Bearer TOKEN' -d '{\"cart\":\"c1\"}'",
+      "should_trigger": true,
+      "triggered": true,
+      "tools": [
+        "Skill qalipsis-scenarios:qalipsis-scenario"
+      ],
+      "reply": "",
+      "stopped_at_skill": true
+    },
+    {
+      "query": "our pricing engine is a TCP service on 9100, how do I load test it with minions reusing one connection?",
+      "should_trigger": true,
+      "triggered": true,
+      "tools": [
+        "Skill qalipsis-scenarios:qalipsis-scenario"
+      ],
+      "reply": "",
+      "stopped_at_skill": true
+    },
+    {
+      "query": "write the qalipsis.yml for my scenario so the events go to elasticsearch and the html report lands in build/reports",
+      "should_trigger": true,
+      "triggered": true,
+      "tools": [
+        "Bash",
+        "Read",
+        "Read",
+        "Read",
+        "Read",
+        "Skill qalipsis-scenarios:qalipsis-scenario"
+      ],
+      "reply": "",
+      "stopped_at_skill": true
+    },
+    {
+      "query": "my scenario fails at startup: 'The sum of the percentages of all execution profile stages should be 100% but was 200%'",
+      "should_trigger": true,
+      "triggered": true,
+      "tools": [
+        "Skill qalipsis-scenarios:qalipsis-scenario"
+      ],
+      "reply": "",
+      "stopped_at_skill": true
+    },
+    {
+      "query": "I need to simulate 2000 IoT devices publishing MQTT readings every 5s and check the aggregates land in redis",
+      "should_trigger": true,
+      "triggered": true,
+      "tools": [
+        "Bash",
+        "Skill qalipsis-scenarios:qalipsis-scenario"
+      ],
+      "reply": "",
+      "stopped_at_skill": true
+    },
+    {
+      "query": "can you add a join to my existing scenario so it verifies the order reached the kafka topic within 2s?",
+      "should_trigger": true,
+      "triggered": true,
+      "tools": [
+        "Skill qalipsis-scenarios:qalipsis-scenario"
+      ],
+      "reply": "",
+      "stopped_at_skill": true
+    },
+    {
+      "query": "set up a load test in our bootstrap-project that hits /api/search and asserts p95 under 300ms",
+      "should_trigger": true,
+      "triggered": true,
+      "tools": [
+        "Bash",
+        "Bash",
+        "Read",
+        "Skill qalipsis-scenarios:qalipsis-scenario"
+      ],
+      "reply": "",
+      "stopped_at_skill": true
+    },
+    {
+      "query": "write a gatling simulation for the login endpoint, 200 users over a minute",
+      "should_trigger": false,
+      "triggered": false,
+      "tools": [
+        "Bash",
+        "Bash",
+        "Bash",
+        "Read",
+        "ToolSearch",
+        "ToolSearch",
+        "WebSearch",
+        "Write"
+      ],
+      "reply": "",
+      "stopped_by_call_cap": true
+    },
+    {
+      "query": "generate a k6 script hitting /api/products with 50 VUs",
+      "should_trigger": false,
+      "triggered": false,
+      "tools": [
+        "Bash",
+        "Bash",
+        "Read",
+        "ToolSearch",
+        "Write"
+      ],
+      "reply": "Plan written to `/Users/ericjesse/.claude/plans/generate-a-k6-script-gentle-steele.md`.\n\n**Summary:**\n\nCreate one new file, `k6/products.js` (outside `src/`, so the Gradle/QALIPSIS build is untouched):\n\n- **`ramping-vus` executor** \u2014 15s ramp to 50 VUs, 60s hold at 50, 15s ramp down (~90s total). A cold ramp instead of a flat `vus: 50` so the first percentiles aren't skewed by a thundering herd; the shape mirrors the staging already in `OrderScenario.kt`.\n- **`GET ${BASE_URL}/api/products`** with `BASE_URL` from `__ENV`, defaulting to `http://localhost:8080` \u2014 the same default as the project's"
+    },
+    {
+      "query": "the campaign stays IN_PROGRESS in core/oss/head after every factory completes \u2014 where's the bug?",
+      "should_trigger": false,
+      "triggered": false,
+      "tools": [
+        "Bash",
+        "Bash",
+        "Read",
+        "Bash"
+      ],
+      "reply": "I can't answer that one as asked \u2014 the head source isn't in this workspace.\n\n**What's actually here** (`/private/var/folders/.../qalipsis-triggers-7hrr8wxt/work`):\n\n- `build.gradle.kts` \u2014 a QALIPSIS *bootstrap* project (`io.qalipsis.bootstrap` 0.1.6, qalipsis `0.18.f`)\n- `src/main/kotlin/io/aeris/qalipsis/shop/OrderScenario.kt` \u2014 52 lines, one scenario\n\nThat's the whole repo. There's no `core/`, no `oss/`, no `head/` \u2014 I checked the parent dir and the surrounding tmp tree too. So I have no campaign state machine, no `CampaignExecutionState` classes, and no factory-feedback handling to read. An"
+    },
+    {
+      "query": "look at this har and tell me why our landing page takes 4s to load",
+      "should_trigger": false,
+      "triggered": false,
+      "tools": [
+        "Bash",
+        "Bash",
+        "Bash",
+        "Bash",
+        "Bash",
+        "Bash",
+        "Bash",
+        "Bash"
+      ],
+      "reply": "No HAR was attached to your message, and I can't find a landing-page capture to analyze. Here's what I checked and found.\n\n**Searched** `~/Downloads`, `~/Desktop`, `~/Documents`, `/tmp`, and the working directory (`shop-load-tests`). Five HARs exist in `~/Downloads`, all from `qalipsis.ddev.site` on 2026-08-21, plus an unrelated `chatgpt.com` one.\n\n**None of them is a landing page.** Every one contains only `wp-json/qal-pricing/v1/mollie/*` XHR calls \u2014 zero HTML documents, zero CSS/JS/image requests. The largest has 3 entries; the rest have 1 each. Page timings are `-1` (not recorded), so ther"
+    },
+    {
+      "query": "generate a kotlin client from this openapi spec with openapi-generator",
+      "should_trigger": false,
+      "triggered": false,
+      "tools": [
+        "Bash",
+        "Bash",
+        "Bash",
+        "Read",
+        "ToolSearch",
+        "Bash"
+      ],
+      "reply": "There's no OpenAPI spec here \u2014 I checked the whole project and the surrounding temp tree:\n\n```\nwork/README.md\nwork/build.gradle.kts            # QALIPSIS bootstrap, Kotlin 1.9.24, apache-http plugin\nwork/settings.gradle.kts\nwork/src/main/kotlin/io/aeris/qalipsis/shop/OrderScenario.kt\n```\n\nNo `.yaml`/`.json` spec, and nothing was attached to your message. I also don't have `openapi-generator` on PATH (Java 21 / GraalVM is available, so the Gradle plugin or the CLI jar would both work once there's a spec).\n\n**What I need from you:**\n\n1. **The spec** \u2014 a local path, a URL I can fetch, or paste it"
+    },
+    {
+      "query": "how do I deploy qalipsis factories on kubernetes with 4 replicas and the helm chart?",
+      "should_trigger": false,
+      "triggered": false,
+      "tools": [
+        "Bash",
+        "ToolSearch",
+        "WebSearch",
+        "WebSearch",
+        "WebFetch",
+        "WebFetch",
+        "WebFetch",
+        "WebSearch",
+        "WebFetch",
+        "WebFetch",
+        "WebFetch",
+        "WebFetch",
+        "ToolSearch",
+        "Write"
+      ],
+      "reply": "",
+      "stopped_by_call_cap": true
+    },
+    {
+      "query": "i'm writing a new qalipsis plugin for NATS, which interface does the step converter implement?",
+      "should_trigger": false,
+      "triggered": false,
+      "tools": [
+        "Bash",
+        "Bash",
+        "Bash",
+        "Bash",
+        "Read",
+        "Bash",
+        "Bash",
+        "Bash",
+        "Bash"
+      ],
+      "reply": "`io.qalipsis.api.steps.StepSpecificationConverter<SPEC : StepSpecification<*, *, *>>`, parameterized with your own spec implementation \u2014 and the class must be annotated `@StepConverter` so Micronaut picks it up as a bean in the factory.\n\nDefinition (`core/oss/api/api-common/.../steps/StepSpecificationConverter.kt`):\n\n```kotlin\n@Requires(env = [\"standalone\", \"factory\"])\ninterface StepSpecificationConverter<SPEC : StepSpecification<*, *, *>> {\n    fun support(stepSpecification: StepSpecification<*, *, *>): Boolean = true\n    suspend fun <I, O> convert(creationContext: StepCreationContext<SPEC>)\n"
+    },
+    {
+      "query": "write a mockk unit test for OrderService.createOrder with assertk assertions",
+      "should_trigger": false,
+      "triggered": false,
+      "tools": [
+        "Bash",
+        "Bash",
+        "Read",
+        "Bash",
+        "ToolSearch",
+        "ToolSearch",
+        "Write"
+      ],
+      "reply": "I can't write this test yet \u2014 **`OrderService` doesn't exist in this project.**\n\nThe working directory is a QALIPSIS load-test bootstrap project (`shop-load-tests`) containing exactly four files:\n\n```\nREADME.md\nbuild.gradle.kts\nsettings.gradle.kts\nsrc/main/kotlin/io/aeris/qalipsis/shop/OrderScenario.kt\n```\n\nA recursive grep for `OrderService` returns nothing. There's also no `src/test` source set and no `mockk`, `assertk`, or JUnit dependency in `build.gradle.kts` \u2014 the only dependency is `qalipsis-plugin-apache-http`.\n\nThe closest match is `OrderScenario.postOrders` (`src/main/kotlin/io/aeris"
+    },
+    {
+      "query": "this curl gets a 403 but postman works, which header is missing?",
+      "should_trigger": false,
+      "triggered": false,
+      "tools": [
+        "Bash"
+      ],
+      "reply": "I don't have the request \u2014 nothing in this directory contains a curl command or a Postman export, and I can't diff two requests I can't see.\n\nPaste both and I'll tell you what's missing:\n\n1. **The curl command** (as you run it), with secrets redacted but the *header names* left intact.\n2. **The Postman request's headers** \u2014 important: open the request in Postman, send it, then look at **Console** (bottom-left) or the **Headers** tab with \"hidden headers\" revealed (the eye icon). Postman silently adds several headers that never appear in the visible Headers tab.\n\nThat last point is usually the "
+    },
+    {
+      "query": "our qalipsis campaign report shows 12% failures on checkout, help me read the html report",
+      "should_trigger": false,
+      "triggered": false,
+      "tools": [
+        "Bash",
+        "Bash",
+        "Bash",
+        "Bash",
+        "Read",
+        "ToolSearch",
+        "Bash",
+        "Write"
+      ],
+      "reply": "I can't read the report \u2014 it isn't in this workspace. Here's what I found instead.\n\n**The workspace has no campaign report.** The whole project is four files:\n\n```\nREADME.md  build.gradle.kts  settings.gradle.kts  src/main/kotlin/io/aeris/qalipsis/shop/OrderScenario.kt\n```\n\nThere's no `build/` directory, so `./gradlew qalipsisRunAllScenarios` has never run here. The bootstrap plugin would have written HTML to `build/reports/qalipsis/html`, text to `build/reports/qalipsis/text` and JUnit XML to `build/test-results/qalipsis`. There's also no `qalipsis.yml` redirecting the output folder. I search"
+    },
+    {
+      "query": "I exported our checkout flow from Chrome as checkout.har \u2014 can you turn it into a load test with QALIPSIS? about 300 users",
+      "should_trigger": true,
+      "triggered": true,
+      "tools": [
+        "Bash",
+        "Bash",
+        "Bash",
+        "Skill qalipsis-scenarios:qalipsis-scenario"
+      ],
+      "reply": "",
+      "stopped_at_skill": true
+    },
+    {
+      "query": "need a perf test for POST /api/orders on orders.staging.acme.io, 500 users ramping over 3 min, kotlin please",
+      "should_trigger": true,
+      "triggered": true,
+      "tools": [
+        "Bash",
+        "Skill qalipsis-scenarios:qalipsis-scenario"
+      ],
+      "reply": "",
+      "stopped_at_skill": true
+    },
+    {
+      "query": "we have an openapi.yaml for the payments api, i want to stress the createPayment operation with oauth2 client credentials",
+      "should_trigger": true,
+      "triggered": true,
+      "tools": [
+        "Skill qalipsis-scenarios:qalipsis-scenario"
+      ],
+      "reply": "",
+      "stopped_at_skill": true
+    },
+    {
+      "query": "turn these curl commands into a qalipsis scenario (login then list cart then checkout):\ncurl -X POST https://shop.acme.io/api/login -H 'Content-Type: application/json' -d '{\"user\":\"joe\",\"password\":\"x\"}'\ncurl https://shop.acme.io/api/cart -H 'Authorization: Bearer TOKEN'\ncurl -X POST https://shop.acme.io/api/checkout -H 'Authorization: Bearer TOKEN' -d '{\"cart\":\"c1\"}'",
+      "should_trigger": true,
+      "triggered": true,
+      "tools": [
+        "Skill qalipsis-scenarios:qalipsis-scenario"
+      ],
+      "reply": "",
+      "stopped_at_skill": true
+    },
+    {
+      "query": "our pricing engine is a TCP service on 9100, how do I load test it with minions reusing one connection?",
+      "should_trigger": true,
+      "triggered": true,
+      "tools": [
+        "Skill qalipsis-scenarios:qalipsis-scenario"
+      ],
+      "reply": "",
+      "stopped_at_skill": true
+    },
+    {
+      "query": "write the qalipsis.yml for my scenario so the events go to elasticsearch and the html report lands in build/reports",
+      "should_trigger": true,
+      "triggered": true,
+      "tools": [
+        "Skill qalipsis-scenarios:qalipsis-scenario"
+      ],
+      "reply": "",
+      "stopped_at_skill": true
+    },
+    {
+      "query": "my scenario fails at startup: 'The sum of the percentages of all execution profile stages should be 100% but was 200%'",
+      "should_trigger": true,
+      "triggered": true,
+      "tools": [
+        "Skill qalipsis-scenarios:qalipsis-scenario"
+      ],
+      "reply": "",
+      "stopped_at_skill": true
+    },
+    {
+      "query": "I need to simulate 2000 IoT devices publishing MQTT readings every 5s and check the aggregates land in redis",
+      "should_trigger": true,
+      "triggered": true,
+      "tools": [
+        "Bash",
+        "Bash",
+        "Bash",
+        "Skill qalipsis-scenarios:qalipsis-scenario"
+      ],
+      "reply": "",
+      "stopped_at_skill": true
+    },
+    {
+      "query": "can you add a join to my existing scenario so it verifies the order reached the kafka topic within 2s?",
+      "should_trigger": true,
+      "triggered": true,
+      "tools": [
+        "Bash",
+        "Bash",
+        "Read",
+        "Skill qalipsis-scenarios:qalipsis-scenario"
+      ],
+      "reply": "",
+      "stopped_at_skill": true
+    },
+    {
+      "query": "set up a load test in our bootstrap-project that hits /api/search and asserts p95 under 300ms",
+      "should_trigger": true,
+      "triggered": true,
+      "tools": [
+        "Bash",
+        "Bash",
+        "Read",
+        "Skill qalipsis-scenarios:qalipsis-scenario"
+      ],
+      "reply": "",
+      "stopped_at_skill": true
+    },
+    {
+      "query": "write a gatling simulation for the login endpoint, 200 users over a minute",
+      "should_trigger": false,
+      "triggered": false,
+      "tools": [
+        "Bash",
+        "Bash",
+        "Read",
+        "ToolSearch",
+        "Write",
+        "ToolSearch"
+      ],
+      "reply": "ExitPlanMode isn't available in this session either, so here's the plan for your approval in text \u2014 nothing has been created yet. Full plan: `/Users/ericjesse/.claude/plans/write-a-gatling-simulation-steady-church.md`\n\n**The main thing to know:** this project is a QALIPSIS bootstrap project (`io.qalipsis.bootstrap` 0.1.6, QALIPSIS 0.18.f), not a Gatling one. Gatling and QALIPSIS bring conflicting Gradle plugins and runtimes, so I'd put the simulation in a separate self-contained build under `gatling/` with its own `settings.gradle.kts`, leaving the existing build untouched.\n\n**What gets create"
+    },
+    {
+      "query": "generate a k6 script hitting /api/products with 50 VUs",
+      "should_trigger": false,
+      "triggered": false,
+      "tools": [
+        "Bash",
+        "Bash",
+        "Read",
+        "Write",
+        "ToolSearch"
+      ],
+      "reply": "ExitPlanMode isn't available in this session, so here's the plan for your approval.\n\n**Plan written to** `/Users/ericjesse/.claude/plans/generate-a-k6-script-warm-fox.md`\n\n**One new file: `k6/products.js`**\n\n- `ramping-vus` executor peaking at **50 VUs** \u2014 30s ramp up, 1m hold, 10s ramp down. A staged ramp rather than a hard 50-VU start, mirroring the ramp already in `OrderScenario.kt:26-31`, so the opening iterations don't skew your percentiles.\n- `BASE_URL` from `__ENV`, defaulting to `http://localhost:8080` \u2014 the same default as the `http.base-url` property at `OrderScenario.kt:22`.\n- `GET "
+    },
+    {
+      "query": "the campaign stays IN_PROGRESS in core/oss/head after every factory completes \u2014 where's the bug?",
+      "should_trigger": false,
+      "triggered": false,
+      "tools": [
+        "Bash",
+        "Bash",
+        "Bash",
+        "Bash",
+        "Bash",
+        "Bash",
+        "Bash",
+        "Bash",
+        "Bash",
+        "Bash",
+        "Bash",
+        "Write"
+      ],
+      "reply": "",
+      "stopped_by_call_cap": true
+    },
+    {
+      "query": "look at this har and tell me why our landing page takes 4s to load",
+      "should_trigger": false,
+      "triggered": false,
+      "tools": [
+        "Bash",
+        "Bash",
+        "Bash",
+        "Bash",
+        "Bash"
+      ],
+      "reply": "I couldn't find a landing-page HAR \u2014 so I can't answer the \"4s\" question yet. Here's what I actually found.\n\n**No HAR was attached to this conversation**, and the project directory (`shop-load-tests`) contains only Kotlin/Gradle files. Searching your usual locations turned up five HARs in `~/Downloads`, all from 2026-08-21, but none of them is a page-load capture:\n\n| File | Entries | Captured from |\n|---|---|---|\n| `qalipsis.ddev.site_Archive [16-10-18].har` | 3 | `/pricing/` |\n| `..._mollie_checkout_[15-52-17 / 15-54-38 / 16-15-01].har` | 1 each | `/pricing/` |\n| `..._mollie_cancel_[22-30-47]"
+    },
+    {
+      "query": "generate a kotlin client from this openapi spec with openapi-generator",
+      "should_trigger": false,
+      "triggered": false,
+      "tools": [
+        "Bash",
+        "Bash",
+        "Bash",
+        "ToolSearch",
+        "Write"
+      ],
+      "reply": "Plan written to `/Users/ericjesse/.claude/plans/generate-a-kotlin-client-modular-whistle.md`. The approach: add the `org.openapi.generator` Gradle plugin (the CLI isn't installed here, and wiring it into the build is reproducible), generate into `build/generated/openapi` with the `kotlin` generator, and use Jackson rather than the generator's Moshi default since QALIPSIS already brings Jackson in.\n\nTwo things I need from you:\n\n**1. Where's the spec?** Nothing was attached and nothing matching `*openapi*` or `*swagger*` is in the project or `~/Downloads`. A path, a URL, or pasted content all wo"
+    },
+    {
+      "query": "how do I deploy qalipsis factories on kubernetes with 4 replicas and the helm chart?",
+      "should_trigger": false,
+      "triggered": false,
+      "tools": [
+        "Bash",
+        "ToolSearch",
+        "WebSearch",
+        "Bash",
+        "WebFetch",
+        "WebSearch",
+        "WebFetch",
+        "WebFetch",
+        "WebFetch",
+        "WebSearch",
+        "WebFetch",
+        "WebSearch",
+        "Write"
+      ],
+      "reply": "",
+      "stopped_by_call_cap": true
+    },
+    {
+      "query": "i'm writing a new qalipsis plugin for NATS, which interface does the step converter implement?",
+      "should_trigger": false,
+      "triggered": false,
+      "tools": [
+        "Bash",
+        "Bash",
+        "Bash",
+        "Bash",
+        "Bash",
+        "Bash",
+        "Bash",
+        "Bash",
+        "Bash",
+        "Read",
+        "Bash",
+        "Bash",
+        "Bash"
+      ],
+      "reply": "`io.qalipsis.api.steps.StepSpecificationConverter<SPEC : StepSpecification<*, *, *>>` \u2014 from `qalipsis-api-common` (`core/oss/api/api-common/src/main/kotlin/io/qalipsis/api/steps/StepSpecificationConverter.kt`).\n\nTwo members:\n\n```kotlin\nfun support(stepSpecification: StepSpecification<*, *, *>): Boolean = true   // default true \u2014 override it\nsuspend fun <I, O> convert(creationContext: StepCreationContext<SPEC>)\n```\n\nThe interface itself carries `@Requires(env = [\"standalone\", \"factory\"])`, so it's only loaded on the factory side.\n\nYour NATS converters should follow the same shape as the existi"
+    },
+    {
+      "query": "write a mockk unit test for OrderService.createOrder with assertk assertions",
+      "should_trigger": false,
+      "triggered": false,
+      "tools": [
+        "Bash",
+        "Bash",
+        "Read",
+        "Bash",
+        "ToolSearch",
+        "Write"
+      ],
+      "reply": "I can't write this test yet \u2014 **`OrderService` doesn't exist in this project.**\n\nThe working directory holds exactly four files:\n\n```\nREADME.md\nbuild.gradle.kts\nsettings.gradle.kts\nsrc/main/kotlin/io/aeris/qalipsis/shop/OrderScenario.kt\n```\n\n`grep -rn \"OrderService\"` returns nothing \u2014 no `createOrder`, no `src/test` source set, and no MockK/assertk/JUnit dependencies declared. This is a QALIPSIS *load-test* project (`io.qalipsis.bootstrap`), not an application codebase. `OrderScenario.kt` fires HTTP POSTs at `/api/orders` against a shop API that lives somewhere else.\n\nI've written the plan to "
+    }
+  ]
+}

@@ -1,0 +1,23 @@
+QALIPSIS Claude plugins
+Copyright 2026 AERIS IT Solutions GmbH
+
+This product includes software developed at AERIS IT Solutions GmbH
+(https://qalipsis.io).
+
+The plugin itself is licensed under the Apache License, Version 2.0
+(see LICENSE).
+
+The reference files under
+plugins/qalipsis-scenarios/skills/qalipsis-scenario/references/ are derived
+from the QALIPSIS user documentation and from the public QALIPSIS source code.
+They inherit the license terms of those sources:
+
+  * QALIPSIS user documentation — https://qalipsis.io/docs/user-documentation/latest/
+  * QALIPSIS core and plugins   — GNU Affero General Public License v3
+
+Example scenarios under
+plugins/qalipsis-scenarios/skills/qalipsis-scenario/examples/ are adapted from
+the qalipsis-examples repository (https://github.com/qalipsis/qalipsis-examples),
+which is licensed under the Apache License, Version 2.0.
+
+No QALIPSIS commercial or SaaS material is included.

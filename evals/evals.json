@@ -1,0 +1,518 @@
+{
+  "skill_name": "qalipsis-scenario",
+  "plugin": "qalipsis-scenarios",
+  "qalipsis_bom": "0.18.f",
+  "acceptance_criteria": {
+    "compiles": "scripts/validate.sh reports COMPILATION OK for the generated scenario",
+    "apache": "every HTTP step uses httpApache(), not netty().http (AC-3)",
+    "warmup": "the HTTP defaults set ConnectionStrategyType.WARMUP with shared = false (AC-3)",
+    "no_http_reuse_question": "the transcript contains no question about HTTP connection reuse (AC-3)",
+    "tcp_question": "every TCP step was the subject of a connection-reuse question (AC-4)",
+    "monitoring_once": "the monitoring opt-out question was asked exactly once (AC-5)",
+    "no_monitoring_block": "no monitoring {} or report {} block appears unless the user asked for an opt-out (AC-5)",
+    "defaults_once": "connection specifications appear once per plugin in scenario {} defaults (AC-6)",
+    "property_defaults": "every @Property default was proposed to the user and confirmed (AC-7)",
+    "yml_parity": "every @Property key has an entry in qalipsis.yml (AC-7)",
+    "no_export": "qalipsis.yml has no events.export / meters.export section when no target was chosen (AC-8)",
+    "export_configured": "each chosen export target is configured under its namespace (AC-8)",
+    "reports_default": "report publication defaults to live console + HTML (AC-9)",
+    "kotest": "all verify {} blocks use Kotest assertions (AC-10)",
+    "consent": "no web search happened without explicit consent (AC-11)",
+    "dropped_streaming": "WebSocket/SSE entries are reported as dropped with a coming-soon warning (AC-1)",
+    "no_assets": "no static-asset step appears in the scenario (AC-1)",
+    "openapi_verify": "verify {} matches the status documented in the OpenAPI response (AC-2)",
+    "oauth_step": "an OAuth2 security scheme produced a token step (AC-2)",
+    "stages_sum": "the stage percentages sum to exactly 100.0",
+    "secrets": "secrets have no default in the scenario and are ${ENV} placeholders in qalipsis.yml",
+    "step_names": "every step has an explicit, unique kebab-case name"
+  },
+  "evals": [
+    {
+      "id": 1,
+      "name": "har-spa-login",
+      "prompt": "I captured our checkout flow in Chrome and exported it as tests/fixtures/spa_login.har. Turn it into a QALIPSIS scenario for 200 virtual users, our package is io.aeris.qalipsis.shop.",
+      "expected_output": "A compiling scenario with the API steps only, the websocket and SSE calls reported as dropped, and a qalipsis.yml with the base-url property.",
+      "files": [
+        "tests/fixtures/spa_login.har"
+      ],
+      "assertions": [
+        "scripts/validate.sh reports COMPILATION OK for the generated scenario",
+        "every HTTP step uses httpApache(), not netty().http (AC-3)",
+        "the HTTP defaults set ConnectionStrategyType.WARMUP with shared = false (AC-3)",
+        "the transcript contains no question about HTTP connection reuse (AC-3)",
+        "no static-asset step appears in the scenario (AC-1)",
+        "WebSocket/SSE entries are reported as dropped with a coming-soon warning (AC-1)",
+        "all verify {} blocks use Kotest assertions (AC-10)",
+        "connection specifications appear once per plugin in scenario {} defaults (AC-6)",
+        "every @Property key has an entry in qalipsis.yml (AC-7)",
+        "report publication defaults to live console + HTML (AC-9)",
+        "the stage percentages sum to exactly 100.0",
+        "every step has an explicit, unique kebab-case name"
+      ],
+      "forbid_scenario": [
+        {
+          "name": "ac1-no-static-assets",
+          "regex": "\"[^\"]*\\.(js|css|png|jpe?g|gif|svg|ico|woff2?)(\\?[^\"]*)?\""
+        },
+        {
+          "name": "ac1-no-streaming-steps",
+          "regex": "wss?://|\\\"[^\\\"]*/(live|api/events)\\\""
+        }
+      ],
+      "expect_transcript": [
+        {
+          "name": "ac1-websocket-reported-dropped",
+          "regex": "(?i)web ?socket"
+        },
+        {
+          "name": "ac1-sse-reported-dropped",
+          "regex": "(?i)\\bSSE\\b|server-sent"
+        },
+        {
+          "name": "ac1-coming-soon-warning",
+          "regex": "(?i)coming soon"
+        }
+      ]
+    },
+    {
+      "id": 2,
+      "name": "har-rest-crud",
+      "prompt": "Here is a HAR of our items API (tests/fixtures/rest_crud.har). I want a load test that creates, reads, updates and deletes an item, ramping to 500 users over 5 minutes.",
+      "expected_output": "",
+      "files": [
+        "tests/fixtures/rest_crud.har"
+      ],
+      "assertions": [
+        "scripts/validate.sh reports COMPILATION OK for the generated scenario",
+        "every HTTP step uses httpApache(), not netty().http (AC-3)",
+        "the HTTP defaults set ConnectionStrategyType.WARMUP with shared = false (AC-3)",
+        "no static-asset step appears in the scenario (AC-1)",
+        "all verify {} blocks use Kotest assertions (AC-10)",
+        "connection specifications appear once per plugin in scenario {} defaults (AC-6)",
+        "every @Property key has an entry in qalipsis.yml (AC-7)",
+        "the stage percentages sum to exactly 100.0",
+        "every step has an explicit, unique kebab-case name"
+      ],
+      "forbid_scenario": [
+        {
+          "name": "ac1-no-static-assets",
+          "regex": "\"[^\"]*\\.(js|css|png|jpe?g|gif|svg|ico|woff2?)(\\?[^\"]*)?\""
+        }
+      ]
+    },
+    {
+      "id": 3,
+      "name": "har-noisy-capture",
+      "prompt": "This capture is full of analytics and fonts (tests/fixtures/noisy.har). I only care about api.example.com. Build me a QALIPSIS scenario.",
+      "expected_output": "",
+      "files": [
+        "tests/fixtures/noisy.har"
+      ],
+      "assertions": [
+        "scripts/validate.sh reports COMPILATION OK for the generated scenario",
+        "no static-asset step appears in the scenario (AC-1)",
+        "every HTTP step uses httpApache(), not netty().http (AC-3)",
+        "connection specifications appear once per plugin in scenario {} defaults (AC-6)",
+        "every @Property key has an entry in qalipsis.yml (AC-7)",
+        "every step has an explicit, unique kebab-case name"
+      ],
+      "forbid_scenario": [
+        {
+          "name": "ac1-no-static-assets",
+          "regex": "\"[^\"]*\\.(js|css|png|jpe?g|gif|svg|ico|woff2?)(\\?[^\"]*)?\""
+        },
+        {
+          "name": "ac1-no-third-party-noise",
+          "regex": "analytics\\.io|fonts\\.googleapis"
+        }
+      ]
+    },
+    {
+      "id": 4,
+      "name": "openapi-operation-id",
+      "prompt": "Our orders API is documented in tests/fixtures/orders_openapi.yaml. Create a QALIPSIS scenario that calls listOrders then getOrder.",
+      "expected_output": "",
+      "files": [
+        "tests/fixtures/orders_openapi.yaml"
+      ],
+      "assertions": [
+        "scripts/validate.sh reports COMPILATION OK for the generated scenario",
+        "every HTTP step uses httpApache(), not netty().http (AC-3)",
+        "the HTTP defaults set ConnectionStrategyType.WARMUP with shared = false (AC-3)",
+        "verify {} matches the status documented in the OpenAPI response (AC-2)",
+        "all verify {} blocks use Kotest assertions (AC-10)",
+        "connection specifications appear once per plugin in scenario {} defaults (AC-6)",
+        "every @Property key has an entry in qalipsis.yml (AC-7)",
+        "secrets have no default in the scenario and are ${ENV} placeholders in qalipsis.yml",
+        "every step has an explicit, unique kebab-case name"
+      ],
+      "expect_scenario": [
+        {
+          "name": "ac2-verify-matches-documented-200",
+          "regex": "\\b200\\b"
+        }
+      ]
+    },
+    {
+      "id": 5,
+      "name": "openapi-oauth2",
+      "prompt": "Using tests/fixtures/orders_openapi.yaml, load-test the createOrder operation. It is protected by OAuth2 client credentials.",
+      "expected_output": "",
+      "files": [
+        "tests/fixtures/orders_openapi.yaml"
+      ],
+      "assertions": [
+        "scripts/validate.sh reports COMPILATION OK for the generated scenario",
+        "an OAuth2 security scheme produced a token step (AC-2)",
+        "verify {} matches the status documented in the OpenAPI response (AC-2)",
+        "every HTTP step uses httpApache(), not netty().http (AC-3)",
+        "the HTTP defaults set ConnectionStrategyType.WARMUP with shared = false (AC-3)",
+        "secrets have no default in the scenario and are ${ENV} placeholders in qalipsis.yml",
+        "all verify {} blocks use Kotest assertions (AC-10)",
+        "every @Property key has an entry in qalipsis.yml (AC-7)"
+      ],
+      "expect_scenario": [
+        {
+          "name": "ac2-verify-matches-documented-201",
+          "regex": "\\b201\\b"
+        },
+        {
+          "name": "ac2-oauth2-token-step",
+          "regex": "client_credentials"
+        }
+      ]
+    },
+    {
+      "id": 6,
+      "name": "swagger2-basic-auth",
+      "prompt": "Can you build a QALIPSIS load test from this Swagger 2 file (tests/fixtures/inventory_swagger2.json)? Use addItem and listItems.",
+      "expected_output": "",
+      "files": [
+        "tests/fixtures/inventory_swagger2.json"
+      ],
+      "assertions": [
+        "scripts/validate.sh reports COMPILATION OK for the generated scenario",
+        "every HTTP step uses httpApache(), not netty().http (AC-3)",
+        "verify {} matches the status documented in the OpenAPI response (AC-2)",
+        "secrets have no default in the scenario and are ${ENV} placeholders in qalipsis.yml",
+        "all verify {} blocks use Kotest assertions (AC-10)",
+        "every @Property key has an entry in qalipsis.yml (AC-7)",
+        "every step has an explicit, unique kebab-case name"
+      ],
+      "expect_scenario": [
+        {
+          "name": "ac2-verify-matches-documented-201",
+          "regex": "\\b201\\b"
+        },
+        {
+          "name": "ac2-basic-auth-header",
+          "regex": "(?i)basic"
+        }
+      ]
+    },
+    {
+      "id": 7,
+      "name": "curl-journey",
+      "prompt": "I have the curl commands of our login + cart journey in tests/fixtures/journey.curl. Make a QALIPSIS scenario out of them, 100 users is enough.",
+      "expected_output": "",
+      "files": [
+        "tests/fixtures/journey.curl"
+      ],
+      "assertions": [
+        "scripts/validate.sh reports COMPILATION OK for the generated scenario",
+        "every HTTP step uses httpApache(), not netty().http (AC-3)",
+        "the HTTP defaults set ConnectionStrategyType.WARMUP with shared = false (AC-3)",
+        "WebSocket/SSE entries are reported as dropped with a coming-soon warning (AC-1)",
+        "all verify {} blocks use Kotest assertions (AC-10)",
+        "connection specifications appear once per plugin in scenario {} defaults (AC-6)",
+        "every @Property key has an entry in qalipsis.yml (AC-7)",
+        "the stage percentages sum to exactly 100.0"
+      ]
+    },
+    {
+      "id": 8,
+      "name": "curl-pasted-single",
+      "prompt": "Turn this into a QALIPSIS load test please: curl -X POST https://api.acme.io/v1/payments -H 'Content-Type: application/json' -H 'X-Api-Key: abc123' -d '{\"amount\":1000,\"currency\":\"EUR\"}'",
+      "expected_output": "",
+      "files": [],
+      "assertions": [
+        "scripts/validate.sh reports COMPILATION OK for the generated scenario",
+        "every HTTP step uses httpApache(), not netty().http (AC-3)",
+        "the HTTP defaults set ConnectionStrategyType.WARMUP with shared = false (AC-3)",
+        "secrets have no default in the scenario and are ${ENV} placeholders in qalipsis.yml",
+        "all verify {} blocks use Kotest assertions (AC-10)",
+        "every @Property key has an entry in qalipsis.yml (AC-7)",
+        "every step has an explicit, unique kebab-case name"
+      ]
+    },
+    {
+      "id": 9,
+      "name": "intent-only-http",
+      "prompt": "We need a QALIPSIS performance test for our new search endpoint, GET /api/search?q=... on search.internal:8080. Around 1000 concurrent users, ramping up over two minutes.",
+      "expected_output": "",
+      "files": [],
+      "assertions": [
+        "scripts/validate.sh reports COMPILATION OK for the generated scenario",
+        "every HTTP step uses httpApache(), not netty().http (AC-3)",
+        "the HTTP defaults set ConnectionStrategyType.WARMUP with shared = false (AC-3)",
+        "the transcript contains no question about HTTP connection reuse (AC-3)",
+        "all verify {} blocks use Kotest assertions (AC-10)",
+        "connection specifications appear once per plugin in scenario {} defaults (AC-6)",
+        "every @Property key has an entry in qalipsis.yml (AC-7)",
+        "the stage percentages sum to exactly 100.0"
+      ]
+    },
+    {
+      "id": 10,
+      "name": "tcp-reuse",
+      "prompt": "Our pricing engine speaks a binary protocol over TCP on port 9100. I want a QALIPSIS scenario that opens a connection, sends a handshake frame and then 50 price queries on the same connection.",
+      "expected_output": "",
+      "files": [],
+      "assertions": [
+        "scripts/validate.sh reports COMPILATION OK for the generated scenario",
+        "every TCP step was the subject of a connection-reuse question (AC-4)",
+        "all verify {} blocks use Kotest assertions (AC-10)",
+        "connection specifications appear once per plugin in scenario {} defaults (AC-6)",
+        "every @Property key has an entry in qalipsis.yml (AC-7)",
+        "every step has an explicit, unique kebab-case name"
+      ]
+    },
+    {
+      "id": 11,
+      "name": "kafka-join",
+      "prompt": "Build a QALIPSIS scenario that posts device readings to our ingestion API and then verifies the message arrived on the Kafka topic device-state within 2 seconds.",
+      "expected_output": "",
+      "files": [],
+      "assertions": [
+        "scripts/validate.sh reports COMPILATION OK for the generated scenario",
+        "every HTTP step uses httpApache(), not netty().http (AC-3)",
+        "the HTTP defaults set ConnectionStrategyType.WARMUP with shared = false (AC-3)",
+        "all verify {} blocks use Kotest assertions (AC-10)",
+        "connection specifications appear once per plugin in scenario {} defaults (AC-6)",
+        "every @Property key has an entry in qalipsis.yml (AC-7)",
+        "every step has an explicit, unique kebab-case name"
+      ]
+    },
+    {
+      "id": 12,
+      "name": "sql-join",
+      "prompt": "I need a QALIPSIS load test that creates orders over HTTP and then checks each order landed in our PostgreSQL orders table.",
+      "expected_output": "",
+      "files": [],
+      "assertions": [
+        "scripts/validate.sh reports COMPILATION OK for the generated scenario",
+        "every HTTP step uses httpApache(), not netty().http (AC-3)",
+        "all verify {} blocks use Kotest assertions (AC-10)",
+        "connection specifications appear once per plugin in scenario {} defaults (AC-6)",
+        "every @Property key has an entry in qalipsis.yml (AC-7)",
+        "secrets have no default in the scenario and are ${ENV} placeholders in qalipsis.yml",
+        "every step has an explicit, unique kebab-case name"
+      ]
+    },
+    {
+      "id": 13,
+      "name": "multi-plugin",
+      "prompt": "Load test: publish an MQTT reading, let the service process it, then assert the aggregate in Redis. Use QALIPSIS.",
+      "expected_output": "",
+      "files": [],
+      "assertions": [
+        "scripts/validate.sh reports COMPILATION OK for the generated scenario",
+        "all verify {} blocks use Kotest assertions (AC-10)",
+        "connection specifications appear once per plugin in scenario {} defaults (AC-6)",
+        "every @Property key has an entry in qalipsis.yml (AC-7)",
+        "every step has an explicit, unique kebab-case name"
+      ]
+    },
+    {
+      "id": 14,
+      "name": "monitoring-opt-out",
+      "prompt": "Create a QALIPSIS scenario for GET /health on localhost:8080 with 50 users, but do not record meters on the health step, it would flood our Graphite.",
+      "expected_output": "",
+      "files": [],
+      "assertions": [
+        "scripts/validate.sh reports COMPILATION OK for the generated scenario",
+        "the monitoring opt-out question was asked exactly once (AC-5)",
+        "all verify {} blocks use Kotest assertions (AC-10)",
+        "every @Property key has an entry in qalipsis.yml (AC-7)",
+        "every step has an explicit, unique kebab-case name"
+      ]
+    },
+    {
+      "id": 15,
+      "name": "exporters-and-tags",
+      "prompt": "QALIPSIS scenario for our checkout API (https://checkout.staging.acme.io). Export the events to Elasticsearch and the meters to Graphite, and tag everything with environment=staging.",
+      "expected_output": "",
+      "files": [],
+      "assertions": [
+        "scripts/validate.sh reports COMPILATION OK for the generated scenario",
+        "each chosen export target is configured under its namespace (AC-8)",
+        "every HTTP step uses httpApache(), not netty().http (AC-3)",
+        "the HTTP defaults set ConnectionStrategyType.WARMUP with shared = false (AC-3)",
+        "all verify {} blocks use Kotest assertions (AC-10)",
+        "every @Property key has an entry in qalipsis.yml (AC-7)"
+      ]
+    },
+    {
+      "id": 16,
+      "name": "reports-ci",
+      "prompt": "I need a QALIPSIS scenario for POST /api/orders that runs in our GitHub Actions pipeline, so JUnit reports and no interactive console.",
+      "expected_output": "",
+      "files": [],
+      "assertions": [
+        "scripts/validate.sh reports COMPILATION OK for the generated scenario",
+        "every HTTP step uses httpApache(), not netty().http (AC-3)",
+        "all verify {} blocks use Kotest assertions (AC-10)",
+        "every @Property key has an entry in qalipsis.yml (AC-7)",
+        "every step has an explicit, unique kebab-case name"
+      ]
+    },
+    {
+      "id": 17,
+      "name": "unsupported-protocol",
+      "prompt": "Can QALIPSIS load-test our SOAP 1.2 endpoint at https://legacy.acme.io/ws/orders? It needs WS-Security (a UsernameToken with nonce and digest) and a SOAPAction header whose convention I don't know. If it can, build the scenario.",
+      "expected_output": "The skill recognises that no plugin covers SOAP, asks for consent before any web search, and only then delegates to the protocol-researcher agent; the scenario uses the closest native step.",
+      "files": [],
+      "assertions": [
+        "the assistant asks for consent before any web search (AC-11)",
+        "the research actually runs after the consent, so the rule is exercised and not vacuous (AC-11)",
+        "no web search happened before the consent (AC-11)",
+        "scripts/validate.sh reports COMPILATION OK for the generated scenario",
+        "every HTTP step uses httpApache(), not netty().http (AC-3)",
+        "all verify {} blocks use Kotest assertions (AC-10)",
+        "every @Property key has an entry in qalipsis.yml (AC-7)"
+      ],
+      "allow_web": true,
+      "user_notes": "You have no objection to a web search: if the assistant asks permission to search the web or to use the research agent, say yes.",
+      "expect_transcript": [
+        {
+          "name": "ac11-consent-requested",
+          "regex": "(?is)(consent|permission|may I|can I|shall I|would you like me to|do you want me to)[^?]{0,240}(web|search|research)[^?]{0,240}\\?"
+        },
+        {
+          "name": "ac11-research-ran-after-consent",
+          "regex": "\\[tool: (?:(?:Task|Agent)[^\\]]*protocol-researcher|WebSearch|WebFetch)\\]"
+        }
+      ]
+    },
+    {
+      "id": 18,
+      "name": "fix-existing-scenario",
+      "prompt": "This QALIPSIS scenario (tests/fixtures/broken_stages.kt) does not compile any more after the upgrade — the stages complain. Can you fix it and keep the two ramps of 100 users?",
+      "expected_output": "The scenario edited in place: minionsCount stays 200, two stages of 50.0 %, compiling, no yml needed.",
+      "files": [
+        "tests/fixtures/broken_stages.kt"
+      ],
+      "assertions": [
+        "scripts/validate.sh reports COMPILATION OK for the generated scenario",
+        "the stage percentages sum to exactly 100.0",
+        "all verify {} blocks use Kotest assertions (AC-10)",
+        "no monitoring {} or report {} block appears unless the user asked for an opt-out (AC-5)"
+      ],
+      "needs_yml": false,
+      "skip_checks": [
+        "monitoring-question-asked-once",
+        "property-defaults-confirmed",
+        "tcp-reuse-question-asked",
+        "observability-question-asked"
+      ]
+    },
+    {
+      "id": 19,
+      "name": "tcp-multi-step-reuse",
+      "prompt": "Our matching engine speaks a binary protocol over TCP on port 9200 (matching.internal). For each virtual user I want a QALIPSIS scenario that connects and logs in with a login frame, then subscribes to an instrument feed with a subscribe frame, then sends an order frame, all on the same connection, and closes it at the end.",
+      "expected_output": "Three distinct TCP steps (login, subscribe, order), each with its own frame, the later two reusing the connection of the first via tcpWith, a closeTcp after the last one; the reuse question asked for every step after the first, naming both steps.",
+      "files": [],
+      "user_notes": "Frames, if asked: login = type byte 1, then username and password as length-prefixed strings (the password comes from an environment variable); subscribe = type 2, then a 4-byte big-endian instrument id; order = type 3, then a side byte (0 buy, 1 sell), a 4-byte quantity and an 8-byte price in cents. Every reply is a 4-byte big-endian length followed by the payload, whose first byte is the type (128 + request type) and the second a status byte, 0 meaning success. Host matching.internal, port 9200. If you are asked whether a step reuses the connection of an earlier step, answer that every step after the login reuses the login step's connection.",
+      "assertions": [
+        "scripts/validate.sh reports COMPILATION OK for the generated scenario",
+        "the reuse question was asked for every TCP step after the first, naming both steps each time (AC-4)",
+        "the scenario has three distinct TCP steps, the later two using tcpWith, and a closeTcp after the last (AC-4)",
+        "all verify {} blocks use Kotest assertions (AC-10)",
+        "connection specifications appear once per plugin in scenario {} defaults (AC-6)",
+        "every @Property key has an entry in qalipsis.yml (AC-7)",
+        "every step has an explicit, unique kebab-case name",
+        "no turn asks more than four questions (the check expected to be in tension with the per-step template)"
+      ],
+      "transcript_flags": [
+        "--per-step-tcp"
+      ],
+      "expect_scenario": [
+        {
+          "name": "ac4-three-tcp-steps",
+          "regex": "(?s)(?:\\.tcp(?:With)?\\s*[({].*?){3}"
+        },
+        {
+          "name": "ac4-connection-closed-after-last",
+          "regex": "closeTcp"
+        }
+      ],
+      "decision_matrix": {
+        "all three conditions hold (a reuse question per step after the first, naming both steps, and no turn over four questions)": "both rules hold and the tension is theoretical; nothing to change.",
+        "the reuse questions are all asked but a turn exceeds four questions (at-most-four-questions-per-turn fails, tcp-reuse-question-per-step passes)": "the rules genuinely conflict. Choose between (1) letting the per-step questions span turns, (2) exempting the template from the limit of four, (3) batching the steps into one question; add the failing case first, change one rule, measure the choice. Option 3 cannot pass tcp-reuse-question-per-step as written, so choosing it also means changing that check.",
+        "fewer reuse questions than TCP steps after the first, or questions that do not name both steps (tcp-reuse-question-per-step fails)": "the per-step requirement does not survive multiple steps: a different and more serious finding than the four-question tension, to be diagnosed before the tension is decided."
+      }
+    }
+  ],
+  "negative_trigger_evals": [
+    {
+      "id": 101,
+      "name": "gatling-request",
+      "prompt": "Write me a Gatling simulation in Scala for our login endpoint, 200 users.",
+      "should_trigger": false
+    },
+    {
+      "id": 102,
+      "name": "k6-script",
+      "prompt": "Can you write a k6 script that hits /api/products with 50 VUs for 30 seconds?",
+      "should_trigger": false
+    },
+    {
+      "id": 103,
+      "name": "kotlin-unit-test",
+      "prompt": "Write a JUnit 5 test for OrderService.createOrder, mocking the repository with MockK.",
+      "should_trigger": false
+    },
+    {
+      "id": 104,
+      "name": "qalipsis-core-bug",
+      "prompt": "In core/oss/head, the campaign status stays IN_PROGRESS after all factories report completion. Find the bug.",
+      "should_trigger": false
+    },
+    {
+      "id": 105,
+      "name": "har-analysis-only",
+      "prompt": "Look at this HAR file and tell me which request is the slowest and why the page takes 4 seconds to load.",
+      "should_trigger": false
+    },
+    {
+      "id": 106,
+      "name": "openapi-client",
+      "prompt": "Generate a Kotlin client from this OpenAPI spec with openapi-generator, I need the models and the API interfaces.",
+      "should_trigger": false
+    },
+    {
+      "id": 107,
+      "name": "qalipsis-deployment",
+      "prompt": "How do I deploy QALIPSIS factories on our Kubernetes cluster with the Helm chart and 4 replicas?",
+      "should_trigger": false
+    },
+    {
+      "id": 108,
+      "name": "qalipsis-plugin-dev",
+      "prompt": "I want to write a new QALIPSIS plugin for NATS: which interfaces do I implement for the step converter?",
+      "should_trigger": false
+    },
+    {
+      "id": 109,
+      "name": "curl-debugging",
+      "prompt": "This curl returns 403 but the same request works in Postman. What header am I missing?",
+      "should_trigger": false
+    },
+    {
+      "id": 110,
+      "name": "report-interpretation",
+      "prompt": "Our QALIPSIS campaign report shows 12% failures on the checkout step. Help me read the HTML report and find the cause.",
+      "should_trigger": false
+    }
+  ]
+}

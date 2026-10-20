@@ -1,0 +1,22 @@
+# Login and fetch the cart, as copied from the browser's "Copy as cURL"
+curl --http2 -X POST 'https://shop.example.com/api/login' \
+  -H 'Content-Type: application/json' \
+  -H 'Accept: application/json' \
+  --data-raw '{"user":"joe","password":"secret"}'
+
+curl --http2 'https://shop.example.com/api/cart?page=1&size=50' \
+  -H 'Authorization: Bearer TOKEN-123' \
+  -H 'Accept: application/json'
+
+curl -u 'joe:secret' 'https://shop.example.com/api/profile'
+
+curl -X POST 'https://shop.example.com/oauth/token' \
+  -H 'Content-Type: application/x-www-form-urlencoded' \
+  --data 'grant_type=client_credentials&scope=cart.read'
+
+curl -X POST 'https://shop.example.com/api/documents' \
+  -F 'file=@/tmp/invoice.pdf' -F 'category=invoices'
+
+curl 'wss://shop.example.com/live'
+
+curl 'https://shop.example.com/api/events' -H 'Accept: text/event-stream'

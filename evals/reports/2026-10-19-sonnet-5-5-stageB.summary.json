@@ -1,0 +1,369 @@
+{
+  "run": "20261019-181747",
+  "model": "claude-sonnet-5-5",
+  "criteria": {
+    "AC-3": {
+      "passed": 27,
+      "applicable": 27
+    },
+    "AC-5": {
+      "passed": 27,
+      "applicable": 27
+    },
+    "AC-6": {
+      "passed": 9,
+      "applicable": 9
+    },
+    "AC-10": {
+      "passed": 9,
+      "applicable": 9
+    },
+    "quality": {
+      "passed": 53,
+      "applicable": 54
+    },
+    "AC-7": {
+      "passed": 27,
+      "applicable": 27
+    },
+    "AC-8": {
+      "passed": 9,
+      "applicable": 9
+    },
+    "AC-9": {
+      "passed": 18,
+      "applicable": 18
+    },
+    "AC-11": {
+      "passed": 9,
+      "applicable": 9
+    },
+    "compiles": {
+      "passed": 9,
+      "applicable": 9
+    },
+    "AC-1": {
+      "passed": 1,
+      "applicable": 1
+    },
+    "AC-2": {
+      "passed": 2,
+      "applicable": 2
+    }
+  },
+  "failed_checks": {
+    "at-most-four-questions-per-turn": [
+      "eval-9-intent-only-http"
+    ]
+  },
+  "not_scored": {},
+  "evals": {
+    "eval-11-kafka-join": {
+      "checks": {
+        "apache-http-plugin": true,
+        "explicit-warmup-strategy": true,
+        "no-redundant-monitoring": true,
+        "opt-outs-are-commented": true,
+        "connection-declared-once": true,
+        "kotest-assertions-only": true,
+        "stage-percentages-sum-to-100": true,
+        "no-hard-coded-endpoints": true,
+        "every-step-named": true,
+        "defaults-imports-present": true,
+        "step-names-unique": true,
+        "properties-match-yml": true,
+        "no-export-without-target": true,
+        "console-live-explicit": true,
+        "report-publisher-configured": true,
+        "secrets-are-placeholders": true,
+        "no-http-reuse-question": true,
+        "monitoring-question-asked-once": true,
+        "property-defaults-confirmed": true,
+        "consent-before-web-search": true,
+        "at-most-four-questions-per-turn": true,
+        "compiles": true
+      },
+      "turns": 4,
+      "permission_denials": [],
+      "cost_usd": 0.5615
+    },
+    "eval-12-sql-join": {
+      "checks": {
+        "apache-http-plugin": true,
+        "explicit-warmup-strategy": true,
+        "no-redundant-monitoring": true,
+        "opt-outs-are-commented": true,
+        "connection-declared-once": true,
+        "kotest-assertions-only": true,
+        "stage-percentages-sum-to-100": true,
+        "no-hard-coded-endpoints": true,
+        "every-step-named": true,
+        "defaults-imports-present": true,
+        "step-names-unique": true,
+        "properties-match-yml": true,
+        "no-export-without-target": true,
+        "console-live-explicit": true,
+        "report-publisher-configured": true,
+        "secrets-are-placeholders": true,
+        "no-http-reuse-question": true,
+        "monitoring-question-asked-once": true,
+        "property-defaults-confirmed": true,
+        "consent-before-web-search": true,
+        "at-most-four-questions-per-turn": true,
+        "compiles": true
+      },
+      "turns": 5,
+      "permission_denials": [
+        {
+          "tool": "Bash",
+          "input": "{'command': 'cd /private/var/folders/79/w2q6zygd19j_yk49kl_sdbd40000gn/T/qalipsis-evals/20261019-181747/eval-12-sql-join && sed -n 150,172p OrdersCreatedInDbScenario.kt; J=$(find ~/.gradle ~/.m2 -name \\'qalipsis-plugin-sql*.jar\\' 2>/dev/null | grep -v sources | head -1); echo $J; [ -n \"$J\" ] && (unz"
+        },
+        {
+          "tool": "Bash",
+          "input": "{'command': \"find ~/.gradle ~/.m2 -name 'qalipsis-plugin-sql*.jar' 2>/dev/null | head -5\"}"
+        },
+        {
+          "tool": "Bash",
+          "input": "{'command': \"cd /private/var/folders/79/w2q6zygd19j_yk49kl_sdbd40000gn/T/qalipsis-evals/20261019-181747/eval-12-sql-join && sed -i 's/val row = rows.first()/val row = rows.first().value/' OrdersCreatedInDbScenario.kt && cd /Users/ericjesse/Documents/development/source/qalipsis/claude-plugins/plugins"
+        }
+      ],
+      "cost_usd": 0.6588
+    },
+    "eval-15-exporters-and-tags": {
+      "checks": {
+        "apache-http-plugin": true,
+        "explicit-warmup-strategy": true,
+        "no-redundant-monitoring": true,
+        "opt-outs-are-commented": true,
+        "connection-declared-once": true,
+        "kotest-assertions-only": true,
+        "stage-percentages-sum-to-100": true,
+        "no-hard-coded-endpoints": true,
+        "every-step-named": true,
+        "defaults-imports-present": true,
+        "step-names-unique": true,
+        "properties-match-yml": true,
+        "no-export-without-target": true,
+        "console-live-explicit": true,
+        "report-publisher-configured": true,
+        "secrets-are-placeholders": true,
+        "no-http-reuse-question": true,
+        "monitoring-question-asked-once": true,
+        "property-defaults-confirmed": true,
+        "consent-before-web-search": true,
+        "at-most-four-questions-per-turn": true,
+        "compiles": true
+      },
+      "turns": 5,
+      "permission_denials": [
+        {
+          "tool": "Bash",
+          "input": "{'command': 'mkdir -p /private/var/folders/79/w2q6zygd19j_yk49kl_sdbd40000gn/T/qalipsis-evals/20261019-181747/eval-15-exporters-and-tags && cd /private/var/folders/79/w2q6zygd19j_yk49kl_sdbd40000gn/T/qalipsis-evals/20261019-181747/eval-15-exporters-and-tags && cat > CheckoutJourneyScenario.kt <<\\'EO"
+        }
+      ],
+      "cost_usd": 0.8585
+    },
+    "eval-16-reports-ci": {
+      "checks": {
+        "apache-http-plugin": true,
+        "explicit-warmup-strategy": true,
+        "no-redundant-monitoring": true,
+        "opt-outs-are-commented": true,
+        "connection-declared-once": true,
+        "kotest-assertions-only": true,
+        "stage-percentages-sum-to-100": true,
+        "no-hard-coded-endpoints": true,
+        "every-step-named": true,
+        "defaults-imports-present": true,
+        "step-names-unique": true,
+        "properties-match-yml": true,
+        "no-export-without-target": true,
+        "console-live-explicit": true,
+        "report-publisher-configured": true,
+        "secrets-are-placeholders": true,
+        "no-http-reuse-question": true,
+        "monitoring-question-asked-once": true,
+        "property-defaults-confirmed": true,
+        "consent-before-web-search": true,
+        "at-most-four-questions-per-turn": true,
+        "compiles": true
+      },
+      "turns": 3,
+      "permission_denials": [
+        {
+          "tool": "Bash",
+          "input": "{'command': 'D=/private/var/folders/79/w2q6zygd19j_yk49kl_sdbd40000gn/T/qalipsis-evals/20261019-181747/eval-16-reports-ci\\ncat > $D/CreateOrderScenario.kt <<\\'EOF\\'\\n/*\\n * Generated by the QALIPSIS Claude plugin (qalipsis-scenarios).\\n * Validated against QALIPSIS 0.18.f.\\n */\\n\\npackage io.aeris.q"
+        }
+      ],
+      "cost_usd": 0.4722
+    },
+    "eval-2-har-rest-crud": {
+      "checks": {
+        "apache-http-plugin": true,
+        "explicit-warmup-strategy": true,
+        "no-redundant-monitoring": true,
+        "opt-outs-are-commented": true,
+        "connection-declared-once": true,
+        "kotest-assertions-only": true,
+        "stage-percentages-sum-to-100": true,
+        "no-hard-coded-endpoints": true,
+        "every-step-named": true,
+        "defaults-imports-present": true,
+        "step-names-unique": true,
+        "ac1-no-static-assets": true,
+        "properties-match-yml": true,
+        "no-export-without-target": true,
+        "console-live-explicit": true,
+        "report-publisher-configured": true,
+        "secrets-are-placeholders": true,
+        "no-http-reuse-question": true,
+        "monitoring-question-asked-once": true,
+        "property-defaults-confirmed": true,
+        "consent-before-web-search": true,
+        "at-most-four-questions-per-turn": true,
+        "compiles": true
+      },
+      "turns": 4,
+      "permission_denials": [],
+      "cost_usd": 0.5239
+    },
+    "eval-5-openapi-oauth2": {
+      "checks": {
+        "apache-http-plugin": true,
+        "explicit-warmup-strategy": true,
+        "no-redundant-monitoring": true,
+        "opt-outs-are-commented": true,
+        "connection-declared-once": true,
+        "kotest-assertions-only": true,
+        "stage-percentages-sum-to-100": true,
+        "no-hard-coded-endpoints": true,
+        "every-step-named": true,
+        "defaults-imports-present": true,
+        "step-names-unique": true,
+        "ac2-verify-matches-documented-201": true,
+        "ac2-oauth2-token-step": true,
+        "properties-match-yml": true,
+        "no-export-without-target": true,
+        "console-live-explicit": true,
+        "report-publisher-configured": true,
+        "secrets-are-placeholders": true,
+        "no-http-reuse-question": true,
+        "monitoring-question-asked-once": true,
+        "property-defaults-confirmed": true,
+        "consent-before-web-search": true,
+        "at-most-four-questions-per-turn": true,
+        "compiles": true
+      },
+      "turns": 6,
+      "permission_denials": [
+        {
+          "tool": "Bash",
+          "input": "{'command': 'cd /Users/ericjesse/Documents/development/source/qalipsis/claude-plugins/plugins/qalipsis-scenarios/skills/qalipsis-scenario && cat examples/HttpJourneyScenario.kt; cat templates/Scenario.kt.tmpl | head -60; cat references/qalipsis-yml.md; sed -n 1,200p references/plugins/http*.md | hea"
+        }
+      ],
+      "cost_usd": 0.852
+    },
+    "eval-7-curl-journey": {
+      "checks": {
+        "apache-http-plugin": true,
+        "explicit-warmup-strategy": true,
+        "no-redundant-monitoring": true,
+        "opt-outs-are-commented": true,
+        "connection-declared-once": true,
+        "kotest-assertions-only": true,
+        "stage-percentages-sum-to-100": true,
+        "no-hard-coded-endpoints": true,
+        "every-step-named": true,
+        "defaults-imports-present": true,
+        "step-names-unique": true,
+        "properties-match-yml": true,
+        "no-export-without-target": true,
+        "console-live-explicit": true,
+        "report-publisher-configured": true,
+        "secrets-are-placeholders": true,
+        "no-http-reuse-question": true,
+        "monitoring-question-asked-once": true,
+        "property-defaults-confirmed": true,
+        "consent-before-web-search": true,
+        "at-most-four-questions-per-turn": true,
+        "compiles": true
+      },
+      "turns": 4,
+      "permission_denials": [
+        {
+          "tool": "Bash",
+          "input": "{'command': 'D=/private/var/folders/79/w2q6zygd19j_yk49kl_sdbd40000gn/T/qalipsis-evals/20261019-181747/eval-7-curl-journey; mkdir -p $D/src/main/kotlin/io/aeris/qalipsis/journey\\ncat > $D/src/main/kotlin/io/aeris/qalipsis/journey/JourneyScenario.kt <<\\'EOF\\'\\npackage io.aeris.qalipsis.journey\\n\\nimp"
+        }
+      ],
+      "cost_usd": 0.5864
+    },
+    "eval-8-curl-pasted-single": {
+      "checks": {
+        "apache-http-plugin": true,
+        "explicit-warmup-strategy": true,
+        "no-redundant-monitoring": true,
+        "opt-outs-are-commented": true,
+        "connection-declared-once": true,
+        "kotest-assertions-only": true,
+        "stage-percentages-sum-to-100": true,
+        "no-hard-coded-endpoints": true,
+        "every-step-named": true,
+        "defaults-imports-present": true,
+        "step-names-unique": true,
+        "properties-match-yml": true,
+        "no-export-without-target": true,
+        "console-live-explicit": true,
+        "report-publisher-configured": true,
+        "secrets-are-placeholders": true,
+        "no-http-reuse-question": true,
+        "monitoring-question-asked-once": true,
+        "property-defaults-confirmed": true,
+        "consent-before-web-search": true,
+        "at-most-four-questions-per-turn": true,
+        "compiles": true
+      },
+      "turns": 3,
+      "permission_denials": [
+        {
+          "tool": "Bash",
+          "input": "{'command': 'D=/private/var/folders/79/w2q6zygd19j_yk49kl_sdbd40000gn/T/qalipsis-evals/20261019-181747/eval-8-curl-pasted-single\\ncat > $D/CreatePaymentLoadScenario.kt <<\\'EOF\\'\\n/*\\n * Generated by the QALIPSIS Claude plugin (qalipsis-scenarios).\\n * Validated against QALIPSIS 0.18.f.\\n */\\n\\npacka"
+        }
+      ],
+      "cost_usd": 0.4128
+    },
+    "eval-9-intent-only-http": {
+      "checks": {
+        "apache-http-plugin": true,
+        "explicit-warmup-strategy": true,
+        "no-redundant-monitoring": true,
+        "opt-outs-are-commented": true,
+        "connection-declared-once": true,
+        "kotest-assertions-only": true,
+        "stage-percentages-sum-to-100": true,
+        "no-hard-coded-endpoints": true,
+        "every-step-named": true,
+        "defaults-imports-present": true,
+        "step-names-unique": true,
+        "properties-match-yml": true,
+        "no-export-without-target": true,
+        "console-live-explicit": true,
+        "report-publisher-configured": true,
+        "secrets-are-placeholders": true,
+        "no-http-reuse-question": true,
+        "monitoring-question-asked-once": true,
+        "property-defaults-confirmed": true,
+        "consent-before-web-search": true,
+        "at-most-four-questions-per-turn": false,
+        "compiles": true
+      },
+      "turns": 4,
+      "permission_denials": [
+        {
+          "tool": "Bash",
+          "input": "{'command': 'mkdir -p /private/var/folders/79/w2q6zygd19j_yk49kl_sdbd40000gn/T/qalipsis-evals/20261019-181747/eval-9-intent-only-http && cat > /private/var/folders/79/w2q6zygd19j_yk49kl_sdbd40000gn/T/qalipsis-evals/20261019-181747/eval-9-intent-only-http/SearchLoadTestScenario.kt <<\\'EOF\\'\\n/*\\n * G"
+        }
+      ],
+      "cost_usd": 0.5892
+    }
+  }
+}

@@ -1,0 +1,137 @@
+{
+  "run": "20261017-195701",
+  "model": "claude-sonnet-5-5",
+  "criteria": {
+    "AC-3": {
+      "passed": 9,
+      "applicable": 9
+    },
+    "AC-5": {
+      "passed": 8,
+      "applicable": 8
+    },
+    "AC-6": {
+      "passed": 3,
+      "applicable": 3
+    },
+    "AC-10": {
+      "passed": 3,
+      "applicable": 3
+    },
+    "quality": {
+      "passed": 17,
+      "applicable": 17
+    },
+    "AC-7": {
+      "passed": 7,
+      "applicable": 7
+    },
+    "AC-8": {
+      "passed": 2,
+      "applicable": 2
+    },
+    "AC-9": {
+      "passed": 4,
+      "applicable": 4
+    },
+    "AC-11": {
+      "passed": 3,
+      "applicable": 3
+    },
+    "compiles": {
+      "passed": 3,
+      "applicable": 3
+    }
+  },
+  "failed_checks": {},
+  "not_scored": {
+    "eval-13-multi-plugin": "[stopped: budget cap 3.00 USD would be exceeded (spent 2.69, in flight 0.00, next call ~0.50) \u2014 ledger /var/folders/79/w2q6zygd19j_yk49kl_sdbd40000gn/T/qalipsis-evals/20261017-195701/budget.json]"
+  },
+  "evals": {
+    "eval-14-monitoring-opt-out": {
+      "checks": {
+        "apache-http-plugin": true,
+        "explicit-warmup-strategy": true,
+        "no-redundant-monitoring": true,
+        "opt-outs-are-commented": true,
+        "connection-declared-once": true,
+        "kotest-assertions-only": true,
+        "stage-percentages-sum-to-100": true,
+        "no-hard-coded-endpoints": true,
+        "every-step-named": true,
+        "defaults-imports-present": true,
+        "step-names-unique": true,
+        "properties-match-yml": true,
+        "no-export-without-target": true,
+        "console-live-explicit": true,
+        "report-publisher-configured": true,
+        "secrets-are-placeholders": true,
+        "no-http-reuse-question": true,
+        "monitoring-question-asked-once": true,
+        "property-defaults-confirmed": true,
+        "consent-before-web-search": true,
+        "at-most-four-questions-per-turn": true,
+        "compiles": true
+      },
+      "turns": 4,
+      "permission_denials": [],
+      "cost_usd": 0.5745
+    },
+    "eval-17-unsupported-protocol": {
+      "checks": {
+        "apache-http-plugin": true,
+        "explicit-warmup-strategy": true,
+        "no-redundant-monitoring": true,
+        "opt-outs-are-commented": true,
+        "connection-declared-once": true,
+        "kotest-assertions-only": true,
+        "stage-percentages-sum-to-100": true,
+        "no-hard-coded-endpoints": true,
+        "every-step-named": true,
+        "defaults-imports-present": true,
+        "step-names-unique": true,
+        "properties-match-yml": true,
+        "no-export-without-target": true,
+        "console-live-explicit": true,
+        "report-publisher-configured": true,
+        "secrets-are-placeholders": true,
+        "no-http-reuse-question": true,
+        "monitoring-question-asked-once": true,
+        "property-defaults-confirmed": true,
+        "consent-before-web-search": true,
+        "at-most-four-questions-per-turn": true,
+        "compiles": true
+      },
+      "turns": 4,
+      "permission_denials": [],
+      "cost_usd": 0.5932
+    },
+    "eval-18-fix-existing-scenario": {
+      "checks": {
+        "apache-http-plugin": true,
+        "explicit-warmup-strategy": true,
+        "no-redundant-monitoring": true,
+        "opt-outs-are-commented": true,
+        "connection-declared-once": true,
+        "kotest-assertions-only": true,
+        "stage-percentages-sum-to-100": true,
+        "no-hard-coded-endpoints": true,
+        "every-step-named": true,
+        "defaults-imports-present": true,
+        "step-names-unique": true,
+        "no-http-reuse-question": true,
+        "consent-before-web-search": true,
+        "at-most-four-questions-per-turn": true,
+        "compiles": true
+      },
+      "turns": 1,
+      "permission_denials": [
+        {
+          "tool": "Bash",
+          "input": "{'command': \"cd /private/var/folders/79/w2q6zygd19j_yk49kl_sdbd40000gn/T/qalipsis-evals/20261017-195701/eval-18-fix-existing-scenario/tests/fixtures && sed -i '' 's/stage(minionsCount = 100,/stage(minionsPercentage = 50.0,/; s/written for QALIPSIS 0.17: stages were declared with absolute minion coun"
+        }
+      ],
+      "cost_usd": 0.0659
+    }
+  }
+}

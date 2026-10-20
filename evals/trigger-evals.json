@@ -1,0 +1,82 @@
+[
+  {
+    "query": "I exported our checkout flow from Chrome as checkout.har — can you turn it into a load test with QALIPSIS? about 300 users",
+    "should_trigger": true
+  },
+  {
+    "query": "need a perf test for POST /api/orders on orders.staging.acme.io, 500 users ramping over 3 min, kotlin please",
+    "should_trigger": true
+  },
+  {
+    "query": "we have an openapi.yaml for the payments api, i want to stress the createPayment operation with oauth2 client credentials",
+    "should_trigger": true
+  },
+  {
+    "query": "turn these curl commands into a qalipsis scenario (login then list cart then checkout):\ncurl -X POST https://shop.acme.io/api/login -H 'Content-Type: application/json' -d '{\"user\":\"joe\",\"password\":\"x\"}'\ncurl https://shop.acme.io/api/cart -H 'Authorization: Bearer TOKEN'\ncurl -X POST https://shop.acme.io/api/checkout -H 'Authorization: Bearer TOKEN' -d '{\"cart\":\"c1\"}'",
+    "should_trigger": true
+  },
+  {
+    "query": "our pricing engine is a TCP service on 9100, how do I load test it with minions reusing one connection?",
+    "should_trigger": true
+  },
+  {
+    "query": "write the qalipsis.yml for my scenario so the events go to elasticsearch and the html report lands in build/reports",
+    "should_trigger": true
+  },
+  {
+    "query": "my scenario fails at startup: 'The sum of the percentages of all execution profile stages should be 100% but was 200%'",
+    "should_trigger": true
+  },
+  {
+    "query": "I need to simulate 2000 IoT devices publishing MQTT readings every 5s and check the aggregates land in redis",
+    "should_trigger": true
+  },
+  {
+    "query": "can you add a join to my existing scenario so it verifies the order reached the kafka topic within 2s?",
+    "should_trigger": true
+  },
+  {
+    "query": "set up a load test in our bootstrap-project that hits /api/search and asserts p95 under 300ms",
+    "should_trigger": true
+  },
+  {
+    "query": "write a gatling simulation for the login endpoint, 200 users over a minute",
+    "should_trigger": false
+  },
+  {
+    "query": "generate a k6 script hitting /api/products with 50 VUs",
+    "should_trigger": false
+  },
+  {
+    "query": "the campaign stays IN_PROGRESS in core/oss/head after every factory completes — where's the bug?",
+    "should_trigger": false
+  },
+  {
+    "query": "look at this har and tell me why our landing page takes 4s to load",
+    "should_trigger": false
+  },
+  {
+    "query": "generate a kotlin client from this openapi spec with openapi-generator",
+    "should_trigger": false
+  },
+  {
+    "query": "how do I deploy qalipsis factories on kubernetes with 4 replicas and the helm chart?",
+    "should_trigger": false
+  },
+  {
+    "query": "i'm writing a new qalipsis plugin for NATS, which interface does the step converter implement?",
+    "should_trigger": false
+  },
+  {
+    "query": "write a mockk unit test for OrderService.createOrder with assertk assertions",
+    "should_trigger": false
+  },
+  {
+    "query": "this curl gets a 403 but postman works, which header is missing?",
+    "should_trigger": false
+  },
+  {
+    "query": "our qalipsis campaign report shows 12% failures on checkout, help me read the html report",
+    "should_trigger": false
+  }
+]

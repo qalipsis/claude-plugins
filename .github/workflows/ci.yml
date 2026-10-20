@@ -1,0 +1,75 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  scripts:
+    name: Parsers and checkers
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install test dependencies
+        run: python -m pip install --quiet pytest jsonschema pyyaml
+      - name: Unit tests
+        run: python -m pytest tests -q
+      - name: Acceptance checks on the bundled examples
+        run: |
+          status=0
+          for file in plugins/qalipsis-scenarios/skills/qalipsis-scenario/examples/*.kt; do
+            echo "== $file"
+            python evals/check_output.py "$file" || status=1
+          done
+          exit $status
+
+  lint:
+    name: Plugin and reference lint
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install dependencies
+        run: python -m pip install --quiet jsonschema pyyaml
+      - name: Manifests, front matter and skill size
+        run: python tools/lint_plugin.py
+      - name: Step-graph schema is valid JSON Schema
+        run: |
+          python - <<'EOF'
+          import json, pathlib
+          from jsonschema import Draft202012Validator
+          schema = json.loads(pathlib.Path(
+              "plugins/qalipsis-scenarios/skills/qalipsis-scenario/references/step-graph.schema.json"
+          ).read_text())
+          Draft202012Validator.check_schema(schema)
+          print("step-graph schema OK")
+          EOF
+      - name: Claude plugin manifest validation
+        run: |
+          if command -v claude >/dev/null 2>&1; then
+            claude plugin validate .
+            claude plugin validate plugins/qalipsis-scenarios
+          else
+            echo "claude CLI not available on this runner; manifests were linted by lint_plugin.py"
+          fi
+
+  compile-examples:
+    name: Compile the examples against the QALIPSIS BOM
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "11"
+      - name: Compile every bundled example
+        run: |
+          plugins/qalipsis-scenarios/skills/qalipsis-scenario/scripts/validate.sh \
+            plugins/qalipsis-scenarios/skills/qalipsis-scenario/examples/*.kt

@@ -1,0 +1,84 @@
+{
+ "swagger": "2.0",
+ "info": {
+  "title": "Inventory API",
+  "version": "1.0"
+ },
+ "host": "inventory.example.com",
+ "basePath": "/v1",
+ "schemes": [
+  "https"
+ ],
+ "securityDefinitions": {
+  "basicAuth": {
+   "type": "basic"
+  }
+ },
+ "paths": {
+  "/items": {
+   "post": {
+    "operationId": "addItem",
+    "security": [
+     {
+      "basicAuth": []
+     }
+    ],
+    "consumes": [
+     "application/json"
+    ],
+    "parameters": [
+     {
+      "name": "body",
+      "in": "body",
+      "required": true,
+      "schema": {
+       "$ref": "#/definitions/Item"
+      }
+     }
+    ],
+    "responses": {
+     "201": {
+      "description": "created"
+     }
+    }
+   },
+   "get": {
+    "operationId": "listItems",
+    "parameters": [
+     {
+      "name": "limit",
+      "in": "query",
+      "type": "integer"
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "ok"
+     }
+    }
+   }
+  }
+ },
+ "definitions": {
+  "Item": {
+   "type": "object",
+   "required": [
+    "name"
+   ],
+   "properties": {
+    "name": {
+     "type": "string"
+    },
+    "price": {
+     "type": "number"
+    },
+    "tags": {
+     "type": "array",
+     "items": {
+      "type": "string"
+     }
+    }
+   }
+  }
+ }
+}

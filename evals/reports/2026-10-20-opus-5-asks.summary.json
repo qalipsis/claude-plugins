@@ -1,0 +1,88 @@
+{
+  "run": "20261020-091936",
+  "model": "claude-opus-5",
+  "criteria": {
+    "AC-3": {
+      "passed": 3,
+      "applicable": 3
+    },
+    "AC-5": {
+      "passed": 3,
+      "applicable": 3
+    },
+    "AC-6": {
+      "passed": 1,
+      "applicable": 1
+    },
+    "AC-10": {
+      "passed": 1,
+      "applicable": 1
+    },
+    "quality": {
+      "passed": 5,
+      "applicable": 6
+    },
+    "AC-7": {
+      "passed": 3,
+      "applicable": 3
+    },
+    "AC-8": {
+      "passed": 1,
+      "applicable": 1
+    },
+    "AC-9": {
+      "passed": 2,
+      "applicable": 2
+    },
+    "FR-11": {
+      "passed": 1,
+      "applicable": 1
+    },
+    "AC-11": {
+      "passed": 1,
+      "applicable": 1
+    },
+    "compiles": {
+      "passed": 1,
+      "applicable": 1
+    }
+  },
+  "failed_checks": {
+    "at-most-four-asks-per-turn": [
+      "eval-15-exporters-and-tags"
+    ]
+  },
+  "not_scored": {},
+  "evals": {
+    "eval-15-exporters-and-tags": {
+      "checks": {
+        "apache-http-plugin": true,
+        "explicit-warmup-strategy": true,
+        "no-redundant-monitoring": true,
+        "opt-outs-are-commented": true,
+        "connection-declared-once": true,
+        "kotest-assertions-only": true,
+        "stage-percentages-sum-to-100": true,
+        "no-hard-coded-endpoints": true,
+        "every-step-named": true,
+        "defaults-imports-present": true,
+        "step-names-unique": true,
+        "properties-match-yml": true,
+        "no-export-without-target": true,
+        "console-live-explicit": true,
+        "report-publisher-configured": true,
+        "secrets-are-placeholders": true,
+        "no-http-reuse-question": true,
+        "observability-question-asked": true,
+        "monitoring-question-asked-once": true,
+        "property-defaults-confirmed": true,
+        "consent-before-web-search": true,
+        "at-most-four-asks-per-turn": false,
+        "compiles": true
+      },
+      "turns": 3,
+      "permission_denials": [],
+      "cost_usd": 1.8769
+    }
+  }
+}

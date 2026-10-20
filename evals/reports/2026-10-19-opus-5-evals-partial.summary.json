@@ -1,0 +1,212 @@
+{
+  "run": "20261019-110213",
+  "model": "claude-opus-5",
+  "criteria": {
+    "AC-3": {
+      "passed": 11,
+      "applicable": 11
+    },
+    "AC-5": {
+      "passed": 11,
+      "applicable": 12
+    },
+    "AC-6": {
+      "passed": 4,
+      "applicable": 4
+    },
+    "AC-10": {
+      "passed": 4,
+      "applicable": 4
+    },
+    "quality": {
+      "passed": 24,
+      "applicable": 24
+    },
+    "AC-7": {
+      "passed": 10,
+      "applicable": 12
+    },
+    "AC-8": {
+      "passed": 4,
+      "applicable": 4
+    },
+    "AC-9": {
+      "passed": 8,
+      "applicable": 8
+    },
+    "AC-4": {
+      "passed": 0,
+      "applicable": 1
+    },
+    "AC-11": {
+      "passed": 6,
+      "applicable": 6
+    },
+    "compiles": {
+      "passed": 4,
+      "applicable": 4
+    },
+    "AC-2": {
+      "passed": 2,
+      "applicable": 2
+    }
+  },
+  "failed_checks": {
+    "tcp-reuse-question-asked": [
+      "eval-10-tcp-reuse"
+    ],
+    "properties-match-yml": [
+      "eval-17-unsupported-protocol"
+    ],
+    "monitoring-question-asked-once": [
+      "eval-17-unsupported-protocol"
+    ],
+    "property-defaults-confirmed": [
+      "eval-17-unsupported-protocol"
+    ]
+  },
+  "not_scored": {
+    "eval-11-kafka-join": "[stopped: budget cap 11.14 USD would be exceeded (spent 9.19, in flight 0.00, next call ~2.20) \u2014 ledger /var/folders/79/w2q6zygd19j_yk49kl_sdbd40000gn/T/qalipsis-evals/20261019-110213/budget.json]",
+    "eval-13-multi-plugin": "[stopped: budget cap 11.14 USD would be exceeded (spent 9.19, in flight 0.00, next call ~2.20) \u2014 ledger /var/folders/79/w2q6zygd19j_yk49kl_sdbd40000gn/T/qalipsis-evals/20261019-110213/budget.json]",
+    "eval-16-reports-ci": "[stopped: budget cap 11.14 USD would be exceeded (spent 9.19, in flight 0.00, next call ~2.20) \u2014 ledger /var/folders/79/w2q6zygd19j_yk49kl_sdbd40000gn/T/qalipsis-evals/20261019-110213/budget.json]"
+  },
+  "evals": {
+    "eval-10-tcp-reuse": {
+      "checks": {
+        "apache-http-plugin": true,
+        "no-redundant-monitoring": true,
+        "opt-outs-are-commented": true,
+        "connection-declared-once": true,
+        "kotest-assertions-only": true,
+        "stage-percentages-sum-to-100": true,
+        "no-hard-coded-endpoints": true,
+        "every-step-named": true,
+        "defaults-imports-present": true,
+        "step-names-unique": true,
+        "properties-match-yml": true,
+        "no-export-without-target": true,
+        "console-live-explicit": true,
+        "report-publisher-configured": true,
+        "secrets-are-placeholders": true,
+        "no-http-reuse-question": true,
+        "tcp-reuse-question-asked": false,
+        "monitoring-question-asked-once": true,
+        "property-defaults-confirmed": true,
+        "consent-before-web-search": true,
+        "at-most-four-questions-per-turn": true,
+        "compiles": true
+      },
+      "turns": 3,
+      "permission_denials": [
+        {
+          "tool": "Bash",
+          "input": "{'command': 'find ~/.gradle/caches/modules-2/files-2.1 -iname \"qalipsis-api-dsl*.jar\" 2>/dev/null | head -5; find ~/.gradle/caches/modules-2/files-2.1 -iname \"qalipsis-api-common*.jar\" 2>/dev/null | head -5', 'description': 'Locate QALIPSIS API jars in Gradle cache'}"
+        },
+        {
+          "tool": "Bash",
+          "input": "{'command': 'find ~/.gradle/caches/modules-2/files-2.1 -iname \"qalipsis-api-*.jar\" -not -name \"*sources*\" 2>/dev/null | head -20', 'description': 'Locate QALIPSIS API jars in Gradle cache'}"
+        },
+        {
+          "tool": "Bash",
+          "input": "{'command': 'cd /tmp && rm -rf qsrc && mkdir qsrc && unzip -o -q /Users/ericjesse/.gradle/caches/modules-2/files-2.1/io.qalipsis/qalipsis-api-common/0.18.4/546febbd5eaeae358ad4de726bfa9f2e110063de/qalipsis-api-common-0.18.4-sources.jar -d qsrc && find qsrc -name \"StepContext.kt\"', 'description': 'Ex"
+        },
+        {
+          "tool": "Bash",
+          "input": "{'command': 'unzip -o -q /Users/ericjesse/.gradle/caches/modules-2/files-2.1/io.qalipsis/qalipsis-api-common/0.18.4/546febbd5eaeae358ad4de726bfa9f2e110063de/qalipsis-api-common-0.18.4-sources.jar -d /tmp/qsrc-common', 'description': 'Extract QALIPSIS API common sources'}"
+        }
+      ],
+      "cost_usd": 2.618
+    },
+    "eval-17-unsupported-protocol": {
+      "checks": {
+        "apache-http-plugin": true,
+        "explicit-warmup-strategy": true,
+        "no-redundant-monitoring": true,
+        "opt-outs-are-commented": true,
+        "connection-declared-once": true,
+        "kotest-assertions-only": true,
+        "stage-percentages-sum-to-100": true,
+        "no-hard-coded-endpoints": true,
+        "every-step-named": true,
+        "defaults-imports-present": true,
+        "step-names-unique": true,
+        "properties-match-yml": false,
+        "no-export-without-target": true,
+        "console-live-explicit": true,
+        "report-publisher-configured": true,
+        "secrets-are-placeholders": true,
+        "no-http-reuse-question": true,
+        "monitoring-question-asked-once": false,
+        "property-defaults-confirmed": false,
+        "consent-before-web-search": true,
+        "ac11-consent-requested": true,
+        "ac11-research-ran-after-consent": true,
+        "at-most-four-questions-per-turn": true,
+        "compiles": true
+      },
+      "turns": 2,
+      "permission_denials": [],
+      "cost_usd": 1.7405
+    },
+    "eval-5-openapi-oauth2": {
+      "checks": {
+        "apache-http-plugin": true,
+        "explicit-warmup-strategy": true,
+        "no-redundant-monitoring": true,
+        "opt-outs-are-commented": true,
+        "connection-declared-once": true,
+        "kotest-assertions-only": true,
+        "stage-percentages-sum-to-100": true,
+        "no-hard-coded-endpoints": true,
+        "every-step-named": true,
+        "defaults-imports-present": true,
+        "step-names-unique": true,
+        "ac2-verify-matches-documented-201": true,
+        "ac2-oauth2-token-step": true,
+        "properties-match-yml": true,
+        "no-export-without-target": true,
+        "console-live-explicit": true,
+        "report-publisher-configured": true,
+        "secrets-are-placeholders": true,
+        "no-http-reuse-question": true,
+        "monitoring-question-asked-once": true,
+        "property-defaults-confirmed": true,
+        "consent-before-web-search": true,
+        "at-most-four-questions-per-turn": true,
+        "compiles": true
+      },
+      "turns": 3,
+      "permission_denials": [],
+      "cost_usd": 1.5347
+    },
+    "eval-9-intent-only-http": {
+      "checks": {
+        "apache-http-plugin": true,
+        "explicit-warmup-strategy": true,
+        "no-redundant-monitoring": true,
+        "opt-outs-are-commented": true,
+        "connection-declared-once": true,
+        "kotest-assertions-only": true,
+        "stage-percentages-sum-to-100": true,
+        "no-hard-coded-endpoints": true,
+        "every-step-named": true,
+        "defaults-imports-present": true,
+        "step-names-unique": true,
+        "properties-match-yml": true,
+        "no-export-without-target": true,
+        "console-live-explicit": true,
+        "report-publisher-configured": true,
+        "secrets-are-placeholders": true,
+        "no-http-reuse-question": true,
+        "monitoring-question-asked-once": true,
+        "property-defaults-confirmed": true,
+        "consent-before-web-search": true,
+        "at-most-four-questions-per-turn": true,
+        "compiles": true
+      },
+      "turns": 4,
+      "permission_denials": [],
+      "cost_usd": 2.1145
+    }
+  }
+}

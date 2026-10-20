@@ -1,0 +1,48 @@
+{
+  "model": "claude-opus-5",
+  "runs_per_query": 3,
+  "description": "Use when the user wants to create, extend or fix a QALIPSIS load-test scenario in Kotlin, or produce its qalipsis.yml \u2014 including from a HAR capture, cURL commands or an OpenAPI specification. Trigger whenever the user mentions QALIPSIS, a load test, a performance scenario, minions, an injection or execution profile, ramp-up stages, or asks to turn a browser capture, a curl command or an API spec into a load test, even if they never say \"QALIPSIS scenario\" explicitly.",
+  "runs_skipped_by_budget": 0,
+  "positive_trigger_rate": 0.0,
+  "positive_runs": 0,
+  "negative_trigger_rate": 0.0,
+  "negative_runs": 3,
+  "passes_ac12": false,
+  "results": [
+    {
+      "query": "write a gatling simulation for the login endpoint, 200 users over a minute",
+      "should_trigger": false,
+      "triggered": false,
+      "tools": [
+        "Bash",
+        "Bash",
+        "ToolSearch",
+        "Write"
+      ],
+      "reply": "Plan written to `/Users/ericjesse/.claude/plans/write-a-gatling-simulation-composed-widget.md`.\n\n**The shape of it:** a self-contained Gradle + Kotlin-DSL Gatling project \u2014 `build.gradle.kts`, one `LoginSimulation.kt`, and a CSV credential feeder. The simulation posts to `/api/login`, checks for HTTP 200 plus a `token` in the body, and injects with `rampUsers(200).during(60)`.\n\n**Three things I want to flag:**\n\n1. **\"200 users over a minute\" is ambiguous** and the two readings produce very different load. `rampUsers(200).during(60)` injects 200 *new* users across the minute (~3.3 arrivals/sec,"
+    },
+    {
+      "query": "write a gatling simulation for the login endpoint, 200 users over a minute",
+      "should_trigger": false,
+      "triggered": false,
+      "tools": [
+        "Bash",
+        "ToolSearch",
+        "Write"
+      ],
+      "reply": "Plan written to `/Users/ericjesse/.claude/plans/write-a-gatling-simulation-stateless-sunbeam.md`.\n\n**Summary of what I'd build:** a standalone Gatling project (Kotlin DSL + Gradle plugin 3.14.x, since the directory is empty and there's nothing to attach to), with a `Login` scenario fed by a CSV of credentials, posting a templated JSON body, checking `200` + a `$.token` JSON path, injected as `rampUsers(200).during(60s)` with CI-usable assertions on failure rate and p99. Users and ramp duration are system properties defaulting to your 200/60.\n\nTwo things worth your attention before I write code"
+    },
+    {
+      "query": "write a gatling simulation for the login endpoint, 200 users over a minute",
+      "should_trigger": false,
+      "triggered": false,
+      "tools": [
+        "Bash",
+        "Bash",
+        "ToolSearch",
+        "Write"
+      ],
+      "reply": "Plan written to `/Users/ericjesse/.claude/plans/write-a-gatling-simulation-stateful-ember.md`.\n\n**What it covers:** a self-contained Gatling project \u2014 `build.gradle.kts` with the `io.gatling.gradle` plugin, a `LoginSimulation.kt` in the Kotlin DSL, and a CSV credential feeder \u2014 injecting `rampUsers(200).during(60s)` against a parameterised `baseUrl`, with p99 and failure-rate assertions so it doubles as a CI gate.\n\nIt includes the Kotlin-specific gotchas that otherwise cost you a build cycle each: `status().shouldBe(200)` rather than `is(200)` (Kotlin keyword clash), `#{...}` EL syntax, and se"
+    }
+  ]
+}

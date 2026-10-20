@@ -1,0 +1,22 @@
+Thanks, that settles the request shape. The binding is SOAP 1.2, so I'll send `Content-Type: application/soap+xml; charset=UTF-8; action="urn:acme:orders:CreateOrder"` and no separate `SOAPAction` header. I still can't generate, because the report publication hasn't been confirmed.
+
+Here is the full property table with your values filled in. Please confirm it or correct it, mainly the new rows:
+
+| Key | Default |
+|---|---|
+| `soap.base-url` | `https://legacy.acme.io` |
+| `soap.path` | `/ws/orders` |
+| `soap.action` | `urn:acme:orders:CreateOrder` |
+| `soap.namespace` | `http://acme.io/orders` |
+| `soap.username` | none, `${SOAP_USERNAME}` in the yml |
+| `soap.password` | none, secret, `${SOAP_PASSWORD}` |
+| `order.customer-id` | `C-10042` |
+| `order.product-code` | `SKU-7781` |
+| `order.quantity` | `3` |
+
+**Questions for this round**
+1. **Properties:** is the table above right? The new rows are `soap.action`, `soap.namespace` and the three `order.*` ones.
+2. **Report publication:** which combination do you want? The default is live console plus HTML. JUnit, mail and Slack are also available. Should the live console stay on? I'd turn it off for headless CI, and the yml sets that explicitly either way.
+3. **Factory tags:** do you want any `factory.tags` in the yml, for example `env: test`? The default is none.
+
+Once you answer, I'll write the scenario and validate that it compiles. Then I'll generate `qalipsis.yml`.

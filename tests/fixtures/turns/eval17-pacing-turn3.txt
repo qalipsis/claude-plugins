@@ -1,0 +1,10 @@
+Noted: assertions stay as proposed, with no response-time limit or field check. Events, meters and error reporting stay at their defaults, with nothing turned off.
+
+I can't generate the scenario yet. These are still open:
+
+1. **Operation details:** can you share the WSDL, or one working `CreateOrder` and `GetOrder` request and response? I need the action values, the XML namespaces, the order payload fields and the `orderId` element name. Without them I can only build a placeholder envelope, and both actions become properties with no default.
+2. **Properties:** do you confirm the table from my last message? I still need a `soap.username` value, or "none", and whether `SOAP_PASSWORD` is the environment variable name.
+3. **Events targets:** where should QALIPSIS events go? The options are elasticsearch, graphite, influxdb, kafka or timescaledb, or none.
+4. **Meters targets:** the same options, answered separately. Any other target you name needs its configuration namespace.
+
+After these, I'll ask how the campaign report is published (default: live console plus HTML). Then I'll generate the scenario and `qalipsis.yml`.

@@ -1,0 +1,57 @@
+name: Sync references with a QALIPSIS release
+
+# Step 1 of the upgrade pipeline in docs/release-strategy.md: a human dispatches this job with
+# the BOM version to target. It refreshes what the references and the validation project pin,
+# then opens a pull request for review — it never publishes anything by itself.
+
+on:
+  workflow_dispatch:
+    inputs:
+      bom:
+        description: "QALIPSIS BOM version to target, e.g. 0.18.g"
+        required: true
+      docs_ref:
+        description: "Git ref of the qalipsis/documentation repository to read"
+        required: false
+        default: main
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      pull-requests: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Check out the QALIPSIS documentation
+        uses: actions/checkout@v4
+        with:
+          repository: qalipsis/documentation
+          ref: ${{ inputs.docs_ref }}
+          path: .sync/documentation
+        continue-on-error: true
+      - name: Bump the pinned BOM
+        run: python tools/bump_bom.py "${{ inputs.bom }}"
+      - name: Report the DSL surface that changed
+        run: |
+          python tools/extract_dsl_facts.py --sources .sync/documentation \
+            --out .sync/dsl-facts-${{ inputs.bom }}.json || true
+          echo "Review .sync/dsl-facts-*.json against references/plugins/*.md before approving." >> "$GITHUB_STEP_SUMMARY"
+      - name: Open the upgrade pull request
+        uses: peter-evans/create-pull-request@v6
+        with:
+          branch: upgrade/qalipsis-${{ inputs.bom }}
+          title: "upgrade: QALIPSIS ${{ inputs.bom }}"
+          body: |
+            Automated step 1 of the upgrade pipeline.
+
+            - pinned BOM bumped to `${{ inputs.bom }}`
+            - references **not** rewritten automatically: check the DSL facts report in `.sync/`
+              and update `references/plugins/*.md` where a signature, a default or a
+              configuration namespace moved
+            - CI must be green and the eval suite run by hand before this is published to the
+              stable channel
+          labels: upgrade

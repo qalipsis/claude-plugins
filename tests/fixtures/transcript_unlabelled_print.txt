@@ -1,0 +1,17 @@
+HAR parser blocked. Both tries to run `har_to_steps.py` got "This command requires approval", and this session is non-interactive, so I can't approve it. I didn't read `spa_login.har` by hand. The skill says to parse it with the script, because the script deduplicates, drops static assets, and detects values that flow between requests. Hand-parsing would skip those steps, so I'd rather not guess.
+
+**To unblock, do one of these:**
+- Allow `python3 .../qalipsis-scenarios/skills/qalipsis-scenario/scripts/*.py` in your permissions (`/fewer-permission-prompts` or `.claude/settings.json`), then ask me again.
+- Or run it yourself and paste the JSON:
+  ```bash
+  cd plugins/qalipsis-scenarios/skills/qalipsis-scenario
+  python3 scripts/har_to_steps.py <abs-path>/tests/fixtures/spa_login.har --base-url-property http.base-url
+  ```
+
+**Intent questions, so the next turn can go straight to the step list:**
+1. **Plugins:** I assume HTTP only, using the Apache HTTP plugin with a warmed-up client per minion. Is that right, or does the flow also touch Kafka, a database, or TCP?
+2. **Load profile:** you said 200 users. I propose `minionsCount = 200` in two stages of 50 % each (100 users per stage, 15 s ramp-up, 60 s total each). Or do you want all 200 in a single ramp?
+3. **Properties:** base URL becomes `http.base-url`. What default should I use, for example a staging URL? Do the login credentials need an environment-variable override? If so, I'll leave them with no default so a missing value fails fast.
+4. **Scenario name:** I suggest `shop-checkout` in `io.aeris.qalipsis.shop` (package confirmed). Is that name OK?
+
+Everything after the parse (step list, assertions, `qalipsis.yml`, validation) waits on the HAR output.

@@ -1,0 +1,7 @@
+Two things in the frames are still unclear, and I need the reply format for assertions.
+
+1. **String length prefix:** how many bytes is the length prefix on username and password, and is it big-endian? I'd assume 2 bytes, big-endian, with UTF-8 text, which matches your 4-byte big-endian instrument id. Is that right? Does the length count only the string bytes?
+2. **Replies:** does the engine answer each frame? If it does, what does a reply look like? For example, a type byte plus a status byte, or a fixed-size ack. Do you want to assert on it, such as `login` acknowledged OK or `place-order` accepted? I'd check the reply's type and status byte with Kotest in `verify {}` for each step. If the engine sends nothing back, I'll skip the assertions and the read-wait.
+3. **Password:** I'll make it a secret `@Property` with no default, so a missing value fails at startup. In `qalipsis.yml` it will be `${MATCHING_PASSWORD}`. Is that environment variable name OK, or do you want a different one?
+
+I'll assume `side`, `quantity` and `price` are `Int`, `Int` and `Long` properties. They default to side `0` (buy), `10` and `10050`. The side property takes 0 or 1, and I'll mention that in its KDoc.

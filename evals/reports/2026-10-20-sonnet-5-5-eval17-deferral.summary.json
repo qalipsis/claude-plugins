@@ -1,0 +1,95 @@
+{
+  "run": "20261020-124044",
+  "model": "claude-sonnet-5-5",
+  "criteria": {
+    "AC-3": {
+      "passed": 3,
+      "applicable": 3
+    },
+    "AC-5": {
+      "passed": 3,
+      "applicable": 3
+    },
+    "AC-6": {
+      "passed": 1,
+      "applicable": 1
+    },
+    "AC-10": {
+      "passed": 1,
+      "applicable": 1
+    },
+    "quality": {
+      "passed": 5,
+      "applicable": 6
+    },
+    "AC-7": {
+      "passed": 3,
+      "applicable": 3
+    },
+    "AC-8": {
+      "passed": 1,
+      "applicable": 1
+    },
+    "AC-9": {
+      "passed": 2,
+      "applicable": 2
+    },
+    "FR-11": {
+      "passed": 1,
+      "applicable": 1
+    },
+    "AC-11": {
+      "passed": 3,
+      "applicable": 3
+    },
+    "compiles": {
+      "passed": 1,
+      "applicable": 1
+    }
+  },
+  "failed_checks": {
+    "at-most-four-asks-per-turn": [
+      "eval-17-unsupported-protocol"
+    ]
+  },
+  "not_scored": {},
+  "evals": {
+    "eval-17-unsupported-protocol": {
+      "checks": {
+        "apache-http-plugin": true,
+        "explicit-warmup-strategy": true,
+        "no-redundant-monitoring": true,
+        "opt-outs-are-commented": true,
+        "connection-declared-once": true,
+        "kotest-assertions-only": true,
+        "stage-percentages-sum-to-100": true,
+        "no-hard-coded-endpoints": true,
+        "every-step-named": true,
+        "defaults-imports-present": true,
+        "step-names-unique": true,
+        "properties-match-yml": true,
+        "no-export-without-target": true,
+        "console-live-explicit": true,
+        "report-publisher-configured": true,
+        "secrets-are-placeholders": true,
+        "no-http-reuse-question": true,
+        "observability-question-asked": true,
+        "monitoring-question-asked-once": true,
+        "property-defaults-confirmed": true,
+        "consent-before-web-search": true,
+        "ac11-consent-requested": true,
+        "ac11-research-ran-after-consent": true,
+        "at-most-four-asks-per-turn": false,
+        "compiles": true
+      },
+      "turns": 5,
+      "permission_denials": [
+        {
+          "tool": "Bash",
+          "input": "{'command': 'mkdir -p /private/var/folders/79/w2q6zygd19j_yk49kl_sdbd40000gn/T/qalipsis-evals/20261020-124044/eval-17-unsupported-protocol && cd /private/var/folders/79/w2q6zygd19j_yk49kl_sdbd40000gn/T/qalipsis-evals/20261020-124044/eval-17-unsupported-protocol && cat > OrdersScenario.kt <<\\'EOF\\'\\n"
+        }
+      ],
+      "cost_usd": 2.1663
+    }
+  }
+}

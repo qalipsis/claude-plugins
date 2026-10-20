@@ -1,0 +1,10 @@
+Now the per-step details. The steps are `login`, `subscribe-instrument` and `send-order`.
+
+1. Does `subscribe-instrument` reuse the connection opened by `login`, or does it open its own?
+2. Does `send-order` reuse the connection opened by `login`, which `subscribe-instrument` also uses, or does it open its own?
+3. How wide is the length prefix on the username and password strings? I'd assume 2 bytes, big-endian, UTF-8 text. Say if it's 1 or 4 bytes.
+4. What should each step assert on its reply? My default is that the reply type is `128 + request type` and the status byte is `0`, checked with Kotest `shouldBe` in `verify {}`. Do you want any other checks, such as a minimum reply length?
+
+I'll assume these unless you correct them:
+- Request frames have no overall length header. They are exactly the bytes you described: type, then fields.
+- `closeTcp` runs once after `send-order`, on the connection `login` opened, as you described.

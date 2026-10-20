@@ -1,0 +1,21 @@
+No HAR/cURL/OpenAPI applies here — a binary TCP protocol has no capture format the parsers understand, so the journey comes from your description. Skipping phase 2.
+
+**Phase 3/4 — journey and frames**
+
+The journey I'll build, with the step names that will appear in the report:
+
+| # | Step | What it does |
+|---|---|---|
+| 1 | `build-handshake` | produces the handshake frame for this minion |
+| 2 | `pricing-handshake` | opens the TCP connection, sends the handshake, reads the reply |
+| 3 | `verify-handshake` | Kotest assertions on the handshake reply |
+| 4 | `price-query` | `iterate(50)` — one query per iteration |
+| 5 | `verify-price-response` | Kotest assertions on each query response |
+| 6 | `closeTcp("pricing-handshake")` | releases the connection |
+
+Four questions:
+
+1. **Does `price-query` reuse the connection opened by `pricing-handshake`, or does it open its own?**
+2. **Frame layout.** I need, as bytes: the handshake request and what a valid handshake reply looks like; the price-query request; and — the part that decides whether this works at all — how a response is delimited on the wire: fixed length, a length prefix (how many bytes, big- or little-endian, does it count itself?), or a terminator byte. Netty's TCP step hands back a raw `ByteArray`, so without the framing rule I can't tell a complete response from a partial one.
+3. **Query content.** Do the 50 queries differ — a list of instrument IDs, a sequence number, a timestamp — or is it the same frame 50 times? If they differ, where do the values come from (hard-coded list, a CSV, random)?
+4. **Assertions.** Beyond latency (`timeToSuccessfulConnect` on the handshake, `timeToLastByte` per query), what makes a response *correct* — a status byte, a non-zero price field, an echoed request ID? Give me the offsets and I'll assert on them; otherwise I'll assert only that the response is non-empty and within a latency budget you name.

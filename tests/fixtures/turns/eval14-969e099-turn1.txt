@@ -1,0 +1,12 @@
+I've read your request as a single-step journey: an Apache HTTP `GET /health` against `localhost:8080`. I'll note your opt-out for meters on that step and won't generate any Kotlin yet. A few intent questions first.
+
+1. **Goal and system under test:** is this a plain availability and latency check of the `/health` endpoint, with nothing before or after the call? I'll assume yes, using the Apache HTTP plugin (`httpApache()`). That plugin is fixed for HTTP, so there is nothing to choose.
+2. **Package:** which Kotlin package do you want? I suggest `io.aeris.qalipsis.health`, with the class `HealthCheckScenario` and the scenario named `health-check`.
+3. **Load profile:** I read "50 users" as `minionsCount = 50`. Which shape do you want?
+   - **Recommended:** a single stage of 100% of the minions, with a 15 s ramp-up and a 60 s total duration. This is the simplest way to hold 50 users on one endpoint.
+   - **Alternative:** the skill's default of two stages with 50% of the minions each, giving 25 users per stage. I don't recommend it for 50 users.
+
+   Do you want the recommended shape, or different ramp-up and total durations?
+4. **Repetition:** should each user call `/health` once, or keep calling it for the whole stage duration? Once is the default behaviour. Looping needs a different step setup, for example a `pace`-driven repeat, and would change the request rate a lot.
+
+The next phase will cover assertions, for example expecting status 200. The monitoring and properties questions come after that.

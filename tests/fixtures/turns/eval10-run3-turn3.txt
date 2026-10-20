@@ -1,0 +1,27 @@
+I'll hold off generating until a few details are settled. I can't guess them, and a wrong guess would give you a scenario that parses the frames incorrectly.
+
+1. **Monitoring.** Should any step turn events, meters or error reporting off? Default: none.
+
+2. **Response layout.** After the 4-byte length prefix, which fields follow, in what order and at what size? My guess is:
+   - ACK: `type(1) status(1)`.
+   - Price response: `type(1) status(1) price(?)`.
+
+   How is the price encoded: an 8-byte IEEE double, an 8-byte integer in minor units, or a 4-byte float? I'll read big-endian unless you say otherwise.
+
+3. **Instrument id and length prefixes.**
+   - Is the instrument id an ASCII string of fixed width (say 8 bytes, padded), or length-prefixed? I'd put a width of 0 for variable-length in the default list if you tell me the format.
+   - Does each length prefix count only the bytes after it, or does it include its own 4 bytes? That applies to the handshake, the queries and the responses.
+
+4. **Properties.** Please confirm or correct this table.
+
+| Key | Default |
+|---|---|
+| `pricing.host` | `localhost` |
+| `pricing.port` | `9100` |
+| `pricing.client-id` | `qalipsis-load` |
+| `pricing.instrument-ids` | none yet. Please give me the ten ids, comma-separated. I can use placeholders like `INSTR0001`…`INSTR0010` if you prefer. |
+| `pricing.min-quantity` | `1` |
+| `pricing.max-quantity` | `100` |
+| `pricing.queries-per-connection` | `50` |
+
+The magic `PRC`, protocol version `2` and the message type bytes stay as constants in the code, since they belong to the protocol and aren't tunables. Do you want `queries-per-connection` as a property, or fixed at 50?

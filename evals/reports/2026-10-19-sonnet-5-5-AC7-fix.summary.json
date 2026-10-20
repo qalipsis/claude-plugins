@@ -1,0 +1,127 @@
+{
+  "run": "20261019-194723",
+  "model": "claude-sonnet-5-5",
+  "criteria": {
+    "AC-3": {
+      "passed": 6,
+      "applicable": 6
+    },
+    "AC-5": {
+      "passed": 6,
+      "applicable": 6
+    },
+    "AC-6": {
+      "passed": 2,
+      "applicable": 2
+    },
+    "AC-10": {
+      "passed": 2,
+      "applicable": 2
+    },
+    "quality": {
+      "passed": 12,
+      "applicable": 12
+    },
+    "AC-7": {
+      "passed": 6,
+      "applicable": 6
+    },
+    "AC-8": {
+      "passed": 2,
+      "applicable": 2
+    },
+    "AC-9": {
+      "passed": 4,
+      "applicable": 4
+    },
+    "AC-11": {
+      "passed": 2,
+      "applicable": 2
+    },
+    "compiles": {
+      "passed": 2,
+      "applicable": 2
+    },
+    "AC-2": {
+      "passed": 1,
+      "applicable": 1
+    }
+  },
+  "failed_checks": {},
+  "not_scored": {},
+  "evals": {
+    "eval-11-kafka-join": {
+      "checks": {
+        "apache-http-plugin": true,
+        "explicit-warmup-strategy": true,
+        "no-redundant-monitoring": true,
+        "opt-outs-are-commented": true,
+        "connection-declared-once": true,
+        "kotest-assertions-only": true,
+        "stage-percentages-sum-to-100": true,
+        "no-hard-coded-endpoints": true,
+        "every-step-named": true,
+        "defaults-imports-present": true,
+        "step-names-unique": true,
+        "properties-match-yml": true,
+        "no-export-without-target": true,
+        "console-live-explicit": true,
+        "report-publisher-configured": true,
+        "secrets-are-placeholders": true,
+        "no-http-reuse-question": true,
+        "monitoring-question-asked-once": true,
+        "property-defaults-confirmed": true,
+        "consent-before-web-search": true,
+        "at-most-four-questions-per-turn": true,
+        "compiles": true
+      },
+      "turns": 4,
+      "permission_denials": [
+        {
+          "tool": "Bash",
+          "input": "{'command': 'mkdir -p /private/var/folders/79/w2q6zygd19j_yk49kl_sdbd40000gn/T/qalipsis-evals/20261019-194723/eval-11-kafka-join/src/main/kotlin/io/aeris/qalipsis/devicestate && cat > /private/var/folders/79/w2q6zygd19j_yk49kl_sdbd40000gn/T/qalipsis-evals/20261019-194723/eval-11-kafka-join/src/main/"
+        },
+        {
+          "tool": "Bash",
+          "input": "{'command': 'find /private/var/folders/79 -maxdepth 8 \\\\( -name qalipsis.yml -o -name DeviceStateScenario.kt \\\\) -path \\'*eval-11*\\' 2>/dev/null; cd /Users/ericjesse/Documents/development/source/qalipsis/claude-plugins/plugins/qalipsis-scenarios/skills/qalipsis-scenario && scripts/validate.sh \"$(fin"
+        }
+      ],
+      "cost_usd": 0.6053
+    },
+    "eval-4-openapi-operation-id": {
+      "checks": {
+        "apache-http-plugin": true,
+        "explicit-warmup-strategy": true,
+        "no-redundant-monitoring": true,
+        "opt-outs-are-commented": true,
+        "connection-declared-once": true,
+        "kotest-assertions-only": true,
+        "stage-percentages-sum-to-100": true,
+        "no-hard-coded-endpoints": true,
+        "every-step-named": true,
+        "defaults-imports-present": true,
+        "step-names-unique": true,
+        "ac2-verify-matches-documented-200": true,
+        "properties-match-yml": true,
+        "no-export-without-target": true,
+        "console-live-explicit": true,
+        "report-publisher-configured": true,
+        "secrets-are-placeholders": true,
+        "no-http-reuse-question": true,
+        "monitoring-question-asked-once": true,
+        "property-defaults-confirmed": true,
+        "consent-before-web-search": true,
+        "at-most-four-questions-per-turn": true,
+        "compiles": true
+      },
+      "turns": 4,
+      "permission_denials": [
+        {
+          "tool": "Bash",
+          "input": "{'command': 'cd /Users/ericjesse/Documents/development/source/qalipsis/claude-plugins/plugins/qalipsis-scenarios/skills/qalipsis-scenario && F=/private/var/folders/79/w2q6zygd19j_yk49kl_sdbd40000gn/T/qalipsis-evals/20261019-194723/eval-4-openapi-operation-id/tests/fixtures/orders_openapi.yaml; pytho"
+        }
+      ],
+      "cost_usd": 0.57
+    }
+  }
+}

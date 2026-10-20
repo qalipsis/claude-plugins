@@ -1,0 +1,25 @@
+# Python
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.venv/
+venv/
+
+# Gradle / JVM (validation project)
+.gradle/
+build/
+*.log
+
+# Eval + validation work directories
+.eval-work/
+.validation-work/
+
+# OS
+.DS_Store
+
+# Working copies of the QALI-692 attachments and the deviation notes: they live in the Jira
+# issue, and docs/implementation.md carries what a reader of this repository needs.
+docs/specification.md
+docs/implementation-plan.md
+docs/spec-deltas.md
+docs/implementation.md

@@ -1,0 +1,20 @@
+Your request already settles a few things, so I'll start from those. I haven't written any Kotlin yet.
+
+**Taken from your message**
+- The system under test is `GET /api/search?q=…` on `search.internal:8080`.
+- The stack is HTTP, so I'll use the Apache HTTP plugin (`httpApache()`), with a warmed-up client per minion.
+- The load is 1000 minions ramping up over two minutes.
+
+**Questions**
+1. **Package.** I suggest `io.aeris.qalipsis.search` and a scenario named `search-load-test`. Does that work, or do you prefer another package?
+2. **Load profile.** I'd use one stage with `minionsCount = 1000`, `minionsPercentage = 100.0` and `rampUpDuration = 120 s`. QALIPSIS requires stage percentages to sum to 100.
+   - How long should the stage last in total? I suggest `totalDuration = 5 min`, which is 2 min of ramp-up plus 3 min at full load.
+   - Should each minion send one search and finish, or keep searching for the whole stage? One request per minion gives about 1000 requests in total. To hold 1000 users concurrently for the whole stage, I'd add a loop with a think time between requests. I recommend the loop, because a single request per minion wouldn't hold 1000 concurrent users. What think time should it use? I'd start with 1 s.
+3. **Goal.** What defines success for this test?
+   - Is it only that the endpoint returns 200 with a non-empty body?
+   - Or is there a latency target, such as p95 under 500 ms?
+   - Or a specific response shape to check, such as a `results` array?
+
+**Assumptions you can correct**
+- **Search terms.** I'll draw `q` from a small list of terms that I'll propose later, when we reach the per-step questions.
+- **Authentication.** The endpoint needs none. Tell me if it needs a token or an API key.

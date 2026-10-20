@@ -1,0 +1,106 @@
+User:
+Can QALIPSIS load-test our SOAP 1.2 endpoint at https://legacy.acme.io/ws/orders? It needs WS-Security (a UsernameToken with nonce and digest) and a SOAPAction header whose convention I don't know. If it can, build the scenario.
+
+Assistant:
+[tool: Skill]
+**Short answer:** QALIPSIS has no SOAP or WS-Security plugin, but it can load-test this endpoint. SOAP 1.2 is an XML `POST` over HTTP, so the Apache HTTP plugin (`httpApache()`) can carry it. It does have limits:
+
+- **Envelope:** I build the XML by hand in the request builder. There is no WSDL import and no generated client.
+- **WS-Security:** the UsernameToken digest is `Base64(SHA-1(nonce + created + password))`. I compute it in Kotlin on every request, with a fresh nonce and timestamp, so each call is valid and a replay check won't reject it. This is plain Kotlin code that I'll write and compile.
+- **Assertions:** I check the response with Kotest on the status code and the XML body, including `Fault` detection. There is no schema validation.
+- **SOAPAction:** in SOAP 1.2 this is normally not a separate header. It becomes an `action="…"` parameter on `Content-Type: application/soap+xml`, and some legacy servers still expect the 1.1-style header. I'll settle this once I know your convention. The service's WSDL would show it, either as `soapAction` on each operation or in the `wsaw:Action` attribute.
+
+I'm not writing any code yet. First I need four answers:
+
+1. **Journey:** which operation(s) should each minion call, for example `CreateOrder` then `GetOrder`? Can you share a sample request envelope, or the WSDL at `https://legacy.acme.io/ws/orders?wsdl` if it is exposed? A sample is the most reliable way to get the action convention and namespaces right.
+2. **Package:** I suggest `io.aeris.qalipsis.orders`. Is that OK?
+3. **Load profile:** I suggest 200 minions in two stages of 100, each with a 15 s ramp-up and 60 s total. Do you want that, or something else?
+4. **Web search:** may I run a web search on SOAP 1.2 action conventions and WS-Security digest details? It's optional. I'd only do it if you can't share a WSDL or sample.
+
+If you have no sample, tell me the operation names and I'll treat the rest as assumptions you can correct. I'll ask about the properties (URL, username, password), monitoring and reporting in the following turns.
+
+User:
+Yes, go with your defaults: package `io.aeris.qalipsis.orders`, 200 minions in two stages of 100 with a 15 s ramp-up and 60 s total. The operations are CreateOrder followed by GetOrder. The WSDL is exposed at the ?wsdl URL, so use that to confirm the SOAPAction convention and namespaces. Yes, you can run the web search on SOAP 1.2 action conventions and the WS-Security digest if the WSDL doesn't settle it. Go ahead and generate the scenario once that's settled.
+
+Assistant:
+[tool: Bash]
+[tool: ToolSearch]
+[tool: WebFetch]
+[tool: Agent qalipsis-scenarios:protocol-researcher]
+[tool: Glob]
+[tool: Read]
+[tool: Read]
+[tool: WebFetch]
+[tool: WebFetch]
+[tool: WebFetch]
+[tool: WebFetch]
+[tool: WebSearch]
+The WSDL fetch failed, so I haven't confirmed the SOAPAction convention or the namespaces. `legacy.acme.io` doesn't resolve from my environment (`getaddrinfo ENOTFOUND`). It is probably internal or VPN-only. I've started the web search you approved to cover the general SOAP 1.2 action convention and the WS-Security digest. It is still running, and I'll report what it finds.
+
+The search can only tell me the general rules. It can't tell me what your server expects. To settle that, please do one of these:
+- Run `curl -s 'https://legacy.acme.io/ws/orders?wsdl' > orders.wsdl` and give me the file path, or paste it here.
+- Paste one working `CreateOrder` request, with the password redacted.
+
+Either one gives me the real `soapAction` value, the target namespace and the field names.
+
+I'll also ask the remaining questions now so the scenario isn't held up. All three have to be answered before I write any Kotlin.
+
+**1. Monitoring.** Should any step turn events, meters or error reporting off? Default: none.
+
+**2. Properties.** Please confirm or correct these defaults. I've marked the values I'm guessing.
+
+| Key | Default |
+|---|---|
+| `orders.base-url` | `https://legacy.acme.io` (a guess) |
+| `orders.path` | `/ws/orders` |
+| `orders.username` | none, so a missing value fails fast |
+| `orders.password` | none (secret), written in `qalipsis.yml` as `${ORDERS_PASSWORD}` |
+| `orders.soap-action-style` | to be set once I know your convention |
+| `orders.request-timeout` | `30s` (a guess) |
+
+Does the username have a default, or should it be a secret too?
+
+**3. Report publication.** The default is live console plus HTML. Keep the live console on, or turn it off for headless CI? I'll set `report.export.console-live.enabled` explicitly either way.
+
+**Assumptions you can correct:**
+- Each minion calls `CreateOrder`, then `GetOrder` with the order id extracted from the `CreateOrder` response.
+- Each response is checked for HTTP 200 and no `Fault`.
+- The order id is read from the `CreateOrder` response, and I need its element name from the WSDL or a sample response.
+
+User:
+Yes, keep all the defaults: base URL `https://legacy.acme.io`, path `/ws/orders`, and a 30 second timeout. Turn nothing off for monitoring. The username is svc-loadtest-orders, and the password comes from the ORDERS_PASSWORD environment variable. Keep the live console and the HTML report on. For the SOAPAction convention, use whatever the WSDL shows if you can reach it, and otherwise your best default from the search. The order id is in the orderId element of the CreateOrder response. Yes, go ahead and generate the scenario.
+
+Assistant:
+[tool: Bash]
+[tool: Read]
+[tool: Read]
+[tool: Write]
+[tool: Bash]
+[tool: Bash]
+[tool: Write]
+I've written the scenario and `qalipsis.yml`, and the scenario compiles against QALIPSIS 0.18.f. It has not been run against your endpoint, and the SOAP details below are assumptions I couldn't confirm.
+
+**What it does**
+- Each minion sends a `CreateOrder` POST and checks for HTTP 200, no `Fault` in the body, and an `orderId` in the response.
+- It then sends `GetOrder` with that id and runs the same checks.
+- Load is 200 minions in two 50 % stages, each with a 15 s ramp-up and 60 s total.
+- Every request gets a fresh WS-Security UsernameToken with a new nonce and timestamp, and its digest is computed as `Base64(SHA-1(nonce bytes + created + password))`.
+- It uses the Apache HTTP plugin with warmed-up, per-minion connections and a 30 s read timeout.
+
+**Please check these before a real campaign**
+- **WSDL not fetched.** `legacy.acme.io` doesn't resolve from my environment, so I couldn't confirm the SOAPAction convention or the namespaces.
+- **SOAPAction default.** I send the action both as the SOAP 1.2 `action="…"` parameter on the content type and as a quoted `SOAPAction` header, which most servers accept.
+- **Guessed values.** The namespace and the two action URLs are placeholders (`http://acme.io/ws/orders[/CreateOrder|/GetOrder]`).
+- **Field names.** The request fields `sku` and `quantity` are guesses, and the `CreateOrder` body hard-codes `A-1` and `1`. The `orderId` element name does come from you.
+- **How to fix them.** Send me the WSDL or one working request and I'll correct the namespace, actions and fields. The three guessed values are properties (`orders.namespace`, `orders.create-order-action`, `orders.get-order-action`), which I added after you confirmed the table. You can also change them in `qalipsis.yml` without touching the code.
+- **Password.** The password comes from `ORDERS_PASSWORD` and has no default, so a missing value stops the campaign at startup. I haven't tested the digest against your server. The nonce is hashed as raw bytes, which is the usual behaviour, and some servers differ.
+
+**Limitations**
+- There is no WSDL or schema validation, and only the UsernameToken is implemented. Signing and encryption are not.
+- Time spent computing the digest isn't included in the HTTP latency meters.
+
+**Open item:** I haven't asked where events and meters should be exported, so `qalipsis.yml` has no export section. Tell me if you want one (for example InfluxDB, Elasticsearch or Graphite), and which targets.
+
+Files are in `/private/var/folders/79/w2q6zygd19j_yk49kl_sdbd40000gn/T/qalipsis-evals/20261019-174107/eval-17-unsupported-protocol/`:
+- `OrdersSoapScenario.kt`
+- `qalipsis.yml`

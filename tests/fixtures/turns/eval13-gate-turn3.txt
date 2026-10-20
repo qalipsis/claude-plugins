@@ -1,0 +1,12 @@
+Here are the per-step details, with my default for each question.
+
+1. **MQTT topic:** Which topic does the aggregator subscribe to? Default: `devices/readings`. To publish to a per-device topic such as `devices/<deviceId>/readings`, give me the pattern.
+2. **QoS and payload:** Default QoS is `AT_LEAST_ONCE` (MQTT 3.1.1). `EXACTLY_ONCE` costs extra round trips, and `AT_LEAST_ONCE` can deliver duplicates. A duplicate would double the sum and fail the assertion, so tell me if the aggregator isn't idempotent. For the payload, I propose JSON: `{"deviceId":"<runId>-<minionId>","value":<number>,"timestamp":"<ISO-8601 instant>"}`. Does your service expect these field names, or epoch milliseconds for the timestamp?
+3. **Published value:** Default: a random integer between 1 and 100 per minion, kept in the step output so the assertion can use it. Do you want a fixed value instead, or a decimal?
+4. **Assertions in `verify-aggregate`:** My proposal, using Kotest `assertSoftly`:
+   - The aggregate string parses as a number.
+   - It equals the published value, with an exact match for integers and a tolerance of 0.001 for decimals.
+
+   Do you also want to check anything else, such as a maximum end-to-end latency between publish and aggregate?
+
+No step here uses TCP, so there is no connection-reuse question. Next turn I'll ask the monitoring question, then the properties table.

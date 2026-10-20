@@ -1,0 +1,34 @@
+Before I write Kotlin: four decisions still need your word — they end up baked into `qalipsis.yml`, and a wrong default there shows up as a failed campaign rather than a compile error. One round, then I generate.
+
+**1. Monitoring opt-out.** Should any step turn events, meters or error reporting off? **Default: none** — in 0.18.f every plugin step already records events and meters, so I'd generate no `monitoring {}` or `report {}` blocks at all. The one candidate worth naming: `poll-order-status` fires up to 10× per minion, so at 200 minions it's up to 2 000 extra event sets going into Elasticsearch. Want `monitoring { events = false }` on that step only, or leave everything on?
+
+**2. Properties.** Every tunable is a `@Property`. Confirm or correct this table:
+
+| Key | Default |
+|---|---|
+| `http.base-url` | `https://checkout.staging.acme.io` |
+| `oauth.token-url` | `https://auth.staging.acme.io` |
+| `oauth.client-id` | `checkout-loadtest` |
+| `oauth.client-secret` | *(secret — no default; `${CHECKOUT_CLIENT_SECRET}` in the yml)* |
+| `oauth.scope` | `checkout.write` ← **guess**, I don't know your real scope |
+| `checkout.sku` | `A-1` |
+| `checkout.quantity` | `2` |
+| `checkout.payment-card-token` | *(no default; `${CHECKOUT_PAYMENT_CARD_TOKEN}` in the yml)* |
+| `checkout.payment-amount` | `49.90` |
+| `checkout.order-poll-attempts` | `10` |
+| `checkout.payment-p95-ms` | `800` |
+
+The delivery address is fixed staging test data inlined in the request body, not a property — say so if you'd rather parameterise it.
+
+**3. Export endpoints.** Elasticsearch and Graphite are confirmed as the targets, but I need where they live. My proposal:
+
+```yaml
+events.export.elasticsearch:  urls: http://elasticsearch.staging.acme.io:9200
+                              index: qalipsis-events
+meters.export.graphite:       host: graphite.staging.acme.io
+                              port: 2003
+```
+
+Does Elasticsearch need a username/password (I'd write `${ELASTIC_PASSWORD}`)? And is Graphite's carbon plaintext port really 2003?
+
+**4. Report publication.** Default **live console + HTML** into `./build/reports/qalipsis/html`. If this runs in CI I'll set `report.export.console-live.enabled: false` explicitly and add JUnit output — it's on by default in standalone mode and breaks headless runs. Which way?

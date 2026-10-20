@@ -1,0 +1,28 @@
+The agent has already reported, and the WSDL wasn't reachable. As you asked, I need the field list from you. I can't write the Kotlin yet: the property defaults and the export targets still have to be confirmed first, because a wrong default only shows up later in a campaign.
+
+I'm treating the defaults I proposed last turn as accepted unless you say otherwise:
+- Assert HTTP 200, no `Fault` element, and a `CreateOrderResponse` element.
+- Make a single call, with no values passed to a later step.
+- Leave monitoring on for every step.
+
+**Questions for this round**
+1. **Request shape:** please send these for `CreateOrder`:
+   - the request fields with example values;
+   - the `soapAction` value;
+   - the target namespace;
+   - whether the binding is SOAP 1.2 (`soap12`) or 1.1 (`soap`).
+2. **Properties:** please confirm or correct this table. A secret has no default, and in `qalipsis.yml` it becomes `${ENV_VAR}`.
+
+   | Key | Default |
+   |---|---|
+   | `soap.base-url` | `https://legacy.acme.io` |
+   | `soap.path` | `/ws/orders` |
+   | `soap.action` | none until I have your `soapAction` |
+   | `soap.username` | none, `${SOAP_USERNAME}` in the yml |
+   | `soap.password` | none, secret, `${SOAP_PASSWORD}` |
+
+   The order field values from question 1 will be added as properties too. I'll show them back before the yml is written.
+3. **Events export:** which target, if any? The options are elasticsearch, graphite, influxdb, kafka and timescaledb. "None" is a valid answer.
+4. **Meters export:** the same question, answered separately. The options are the same five, and "none" is valid.
+
+**Next turn:** how the campaign report is published. The default is live console plus HTML, and mail and Slack are also available. I'll also ask whether you want any `factory.tags`.

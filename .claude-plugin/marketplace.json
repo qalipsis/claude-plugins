@@ -1,0 +1,28 @@
+{
+  "name": "qalipsis",
+  "owner": {
+    "name": "AERIS IT Solutions GmbH",
+    "url": "https://qalipsis.io"
+  },
+  "metadata": {
+    "description": "Claude plugins for QALIPSIS \u2014 the distributed load and performance testing platform.",
+    "version": "1.0.0"
+  },
+  "plugins": [
+    {
+      "name": "qalipsis-scenarios",
+      "source": "./plugins/qalipsis-scenarios",
+      "description": "Build and maintain QALIPSIS load-test scenarios in Kotlin from your intent, a HAR capture, cURL commands or an OpenAPI specification, and generate the matching qalipsis.yml.",
+      "version": "1.0.0+bom0.18.f",
+      "category": "testing",
+      "keywords": [
+        "qalipsis",
+        "load-testing",
+        "performance",
+        "kotlin",
+        "har",
+        "openapi"
+      ]
+    }
+  ]
+}

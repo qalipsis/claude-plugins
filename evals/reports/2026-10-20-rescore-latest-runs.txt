@@ -1,0 +1,32 @@
+=== SONNET T1 (latest run per eval)
+eval  1 20261019-192904: limit old 4 new 4 (same); FR-11 True
+eval  2 20261019-181747: limit old 4 new 5 (MOVES pass->FAIL); FR-11 True
+eval  3 20261019-192904: limit old 4 new 6 (MOVES pass->FAIL); FR-11 True
+eval  4 20261019-194723: limit old 4 new 5 (MOVES pass->FAIL); FR-11 True
+eval  5 20261019-181747: limit old 4 new 5 (MOVES pass->FAIL); FR-11 True
+eval  6 20261019-192904: limit old 4 new 5 (MOVES pass->FAIL); FR-11 True
+eval  7 20261019-181747: limit old 4 new 5 (MOVES pass->FAIL); FR-11 True
+eval  8 20261019-181747: limit old 3 new 4 (same); FR-11 True
+eval  9 20261019-192709: limit old 4 new 5 (MOVES pass->FAIL); FR-11 True
+eval 10 20261019-192904: limit old 4 new 7 (MOVES pass->FAIL); FR-11 True
+eval 11 20261019-194723: limit old 4 new 5 (MOVES pass->FAIL); FR-11 True
+eval 12 20261019-181747: limit old 4 new 6 (MOVES pass->FAIL); FR-11 True
+eval 13 20261019-192904: limit old 4 new 8 (MOVES pass->FAIL); FR-11 True
+eval 14 20261019-192904: limit old 5 new 5 (same); FR-11 True
+eval 15 20261019-181747: limit old 4 new 5 (MOVES pass->FAIL); FR-11 True
+eval 16 20261019-181747: limit old 4 new 6 (MOVES pass->FAIL); FR-11 True
+eval 17 20261019-181024: limit old 4 new 5 (MOVES pass->FAIL); FR-11 True
+eval 18 20261019-192904: limit old 0 new 0 (same); FR-11 None
+eval 19 20261019-181515: limit old 3 new 6 (MOVES pass->FAIL); FR-11 True
+
+
+=== OPUS T2 (core evals)
+eval  1 20261019-203449: limit old 4 new 4 (same); FR-11 True
+eval  5 20261019-212735: limit old 4 new 5 (MOVES pass->FAIL); FR-11 True
+eval 10 20261019-203449: limit old 3 new 5 (MOVES pass->FAIL); FR-11 True
+eval 14 20261019-203449: limit old 3 new 5 (MOVES pass->FAIL); FR-11 True
+eval 15 20261019-203449: limit old 5 new 6 (same); FR-11 True
+eval 16 20261019-203449: limit old 4 new 5 (MOVES pass->FAIL); FR-11 True
+eval 17 20261019-211429: limit old 4 new 5 (MOVES pass->FAIL); FR-11 True
+
+

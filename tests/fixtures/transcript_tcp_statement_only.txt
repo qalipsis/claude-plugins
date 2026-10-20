@@ -1,0 +1,121 @@
+User:
+Our pricing engine speaks a binary protocol over TCP on port 9100. I want a QALIPSIS scenario that opens a connection, sends a handshake frame and then 50 price queries on the same connection.
+
+Assistant:
+[tool_use: Skill]
+Before I write any Kotlin, I need a few decisions from you. You've already answered the connection-reuse question: the handshake and all 50 queries share one connection. That means I'll use `tcpWith("<step>")` plus a `closeTcp` after the last query.
+
+1. **Plugin:** I'll use the Netty TCP plugin (`netty-tcp`), since it's the only OSS plugin that carries raw binary over TCP. Is that OK?
+2. **Kotlin package:** I suggest `io.aeris.qalipsis.pricing`, with the scenario named `pricing-engine-tcp`. Do you want a different package?
+3. **Host and port:** the port is 9100, and I'll make both properties rather than hard-coding them. Should the host default to `localhost`, or do you have a default host for your test environment?
+4. **Load profile:** I propose the default of 200 minions in two stages of 100 (50 % each), with a 15 s ramp-up and 60 s total per stage. Each minion opens its own connection, so that means 200 concurrent connections to the pricing engine. Is that acceptable, or should I use a smaller number?
+
+I'll also need the frame layouts: the handshake bytes, and how a price query is encoded and its response read. If you can paste them, or tell me which are fixed bytes and which vary per query (instrument ID, for example), I'll ask about them in the next round.
+
+User:
+Netty TCP plugin is fine. Use `io.aeris.qalipsis.pricing` and `pricing-engine-tcp` as proposed. Host should be a property with `localhost` as the default, and port 9100 also as a property. For load, go with your defaults: 200 minions in two stages of 100, 15 s ramp-up, 60 s per stage. 200 connections is fine for the test environment.
+
+For the frames, I don't have the exact byte layouts on hand, so I'll get them to you next round. In the meantime, the handshake is fixed bytes. The price query has a fixed header and a variable instrument ID, and the response is a fixed-length header followed by a length-prefixed price field. Go ahead and generate the scenario once you have what you need.
+
+Assistant:
+[tool_use: Read]
+[tool_use: Read]
+[tool_use: Glob]
+[tool_use: Glob]
+[tool_use: Read]
+I've settled the shape of the scenario, but I'm holding off on the Kotlin until I have the byte layouts. If I guessed at the frames, the scenario would compile and then fail against your engine.
+
+**Planned journey (one connection per minion):**
+1. `generate-handshake`: `returns` step that supplies the input.
+2. `open-connection`: `netty().tcp` sends the handshake bytes. This step owns the connection.
+3. `verify-handshake`: Kotest check on the handshake response.
+4. `query-price`: `netty().tcpWith("open-connection")` with `iterate(50)`, so all 50 queries reuse that connection.
+5. `verify-price-response`: Kotest checks on the response header and the price.
+6. `closeTcp("open-connection")`: releases the connection after the last query.
+
+Connection settings (`tcp.host`, `tcp.port`, `noDelay`, `keepConnectionAlive`) go once in `netty().defaults`. The handshake step carries no `connect` block of its own.
+
+**What I need from you, for the next round:**
+1. **Handshake:** the exact bytes, as hex. Does the server send a response, and if so, what should I assert on (a fixed ack, a status byte)?
+2. **Query frame:** the fixed header bytes, and how the instrument ID is encoded (length-prefixed or fixed width, ASCII or UTF-8, and the byte order of any length field).
+3. **Instrument IDs:** which values should the 50 queries use? I'd suggest a comma-separated `pricing.instrument-ids` property with a few defaults that each query cycles through. Or do you prefer one fixed ID, or random picks?
+4. **Response layout:**
+   - The header length and where the price-length field sits.
+   - The price encoding (decimal string, IEEE-754 double, or scaled integer), and the byte order.
+   - What to assert: a status byte, price greater than 0, or a latency limit (for example `timeToLastByte` under 200 ms).
+
+One thing to flag: with raw TCP, the Netty step returns whatever bytes arrive. Your length-prefixed price field means the response may arrive in fragments. I'll parse it defensively and assert on the length. If the server frames responses in a way Netty can't detect, we may need to discuss it.
+
+Also, I haven't covered monitoring (any step where events, meters or error reporting should be off), the events and meters export targets, or how the report is published. I'll ask about those after the frames. I'll then write `PricingEngineTcpScenario.kt` and `qalipsis.yml`, and validate the Kotlin.
+
+User:
+The handshake is fixed at eight bytes: `50 52 43 01 00 00 00 01`. The server replies with a four-byte ack, and the first byte should be `00` (OK), so assert on that.
+
+A price query starts with a fixed two-byte header, `51 01`, then a two-byte big-endian length, then the instrument ID as ASCII. Go with your suggestion: a comma-separated `pricing.instrument-ids` property, defaulting to `EURUSD,GBPUSD,USDJPY`, cycled across the 50 queries.
+
+The response has a fixed four-byte header: byte 0 is the message type (`52`), byte 1 is the status (`00` means OK), and bytes 2 to 3 are the big-endian length of the price field. The price is an ASCII decimal string. Assert that the status is `00` and the parsed price is greater than 0. Skip the latency check for now.
+
+Parse fragmented responses defensively, as you proposed.
+
+Assistant:
+[tool_use: Grep]
+[tool_use: Write]
+[tool_use: Bash]
+[tool_use: Edit]
+[tool_use: Bash]
+The scenario is written and compiles against QALIPSIS 0.18.f. That check only covers compilation. I haven't run it against a pricing engine, so the frame handling is untested.
+
+It's at `src/main/kotlin/io/aeris/qalipsis/pricing/PricingEngineTcpScenario.kt`, in the `eval-10-tcp-reuse` working directory.
+
+**What it does, per minion (200 minions, two 50 % stages, 15 s ramp-up, 60 s each):**
+1. `open-connection` sends the 8-byte handshake.
+2. `verify-handshake-ack` asserts the ack is 4 bytes and starts with `00`.
+3. `query-price` reuses that connection via `tcpWith("open-connection")` with `iterate(50)`. Each frame is `51 01`, a 2-byte big-endian length, then the ASCII instrument ID. IDs cycle per minion.
+4. `verify-price-response` asserts the type is `52`, the status is `00` and the price is greater than 0. The price comes from the length-prefixed ASCII field.
+5. `closeTcp("open-connection")` releases the connection.
+
+**Properties:**
+- `tcp.host` defaults to `localhost`.
+- `tcp.port` defaults to `9100`.
+- `pricing.instrument-ids` defaults to `EURUSD,GBPUSD,USDJPY`.
+- `pricing.queries-per-connection` defaults to `50`. I added this one so the count isn't hard-coded.
+
+**Things to know:**
+- **Fragmented responses:** I can't reassemble a split response inside `verify`. If the header announces more price bytes than arrived, the check fails with an explicit size mismatch rather than reading past the end. If you see those failures, we'll need to look at how the engine frames its responses.
+- **`closeTcp` after `iterate(50)`:** I followed the plugin reference pattern (`closeTcp` after the iterated step). I haven't confirmed whether `closeTcp` runs once after the 50th query or after every iteration. If it runs after every iteration, the connection would close after the first query. Watch for that in the first run.
+- **Monitoring:** You didn't ask to turn anything off, so I left monitoring and error reporting at their 0.18.f defaults.
+
+**Next, for `qalipsis.yml`:**
+1. **Events export:** none, or one or more targets (for example InfluxDB, Elasticsearch, Graphite, Kafka)? I can list the options with `scripts/list_exporters.py`.
+2. **Meters export:** the same question, answered separately.
+3. **Tags:** do you want optional `factory.tags` (for example `env: test`)?
+4. **Report publication:** the default is live console plus HTML. Should I disable the live console for headless CI?
+
+User:
+No exporters for events or meters, and no tags. Keep the default report publication, including the live console. Go ahead and write `qalipsis.yml` with those settings.
+
+Assistant:
+[tool_use: Read]
+[tool_use: Read]
+[tool_use: Write]
+I wrote `qalipsis.yml` next to the `src/` directory in `eval-10-tcp-reuse`. I haven't run a campaign with it. Only the Kotlin scenario was compiled.
+
+**What it contains:**
+- **Scenario properties:**
+  - `tcp.host: localhost`
+  - `tcp.port: 9100`
+  - `pricing.instrument-ids: EURUSD,GBPUSD,USDJPY`
+  - `pricing.queries-per-connection: 50`
+  - These are the four `@Property` parameters, with the defaults you confirmed.
+- **Logging:** console on, root at `WARN`, `io.qalipsis` at `INFO`. You didn't ask about this, so these are the skill's standard values. Change them if you want more or less output.
+- **Report:** live console and HTML, with the HTML written to `./build/reports/qalipsis/html`.
+- **No export or tags:** there is no `events`, `meters` or `factory.tags` section, as you asked.
+
+**Overriding values in CI:** the order of precedence is `-c key=value`, then an environment variable (for example `TCP_HOST`), then `qalipsis.yml`, then the default in the code. Neither file contains secrets.
+
+**Gradle:** if you run through `./gradlew qalipsisRunAllScenarios`, the plugin also writes its own text, HTML and JUnit reports under `build/`. You may therefore find HTML reports in two places.
+
+**Open items:**
+- **`closeTcp` timing:** it comes after `iterate(50)`, and I haven't confirmed whether it runs once after the 50th query or after every iteration. Check the first run for connections closing after the first query.
+- **Fragmented responses:** a split response fails the check with a size mismatch. It isn't reassembled.
+- **No latency assertion:** there isn't one yet, as you asked.

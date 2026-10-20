@@ -1,0 +1,27 @@
+**Short answer: yes, with one caveat.** QALIPSIS has no SOAP plugin, but SOAP 1.2 is an HTTP POST with an XML body. The Apache HTTP step (`httpApache().http`) can carry it. I haven't built anything yet, because the plugin's workflow has me ask you a few things first.
+
+**What the scenario would look like**
+- **Request:** a POST to `/ws/orders` with the SOAP envelope as the body.
+- **SOAPAction:** SOAP 1.2 has no separate `SOAPAction` header. The action goes in the `Content-Type` header as `application/soap+xml; charset=utf-8; action="<uri>"`. Some legacy servers still expect the SOAP 1.1-style `SOAPAction` header as well. The action URI is normally listed per operation in the service's WSDL, so I can't tell you the value from here.
+- **WS-Security:** each request needs a fresh `UsernameToken`. That means generating a random nonce and a `Created` timestamp, then computing `Base64(SHA-1(nonce + created + password))`. I'd write this as a few lines of plain Kotlin in a step before the call.
+- **What you lose:** QALIPSIS won't validate the WSDL or schema, and it won't parse SOAP faults for you. I'd add checks for faults and status codes in `verify {}`.
+
+**Questions I need answered**
+1. **Web search:** may I search the web (via the protocol-researcher agent) to confirm the SOAPAction convention and the digest details? If you'd rather not, send me the WSDL or one sample request. That would settle the action URI without any search.
+2. **Journey:** which operation(s) should the test call, and what should each check in the response?
+3. **Load profile:** should I use the default of 200 minions in two stages of 100 (15 s ramp-up, 60 s each)?
+4. **Properties:** I'd propose these:
+
+| key | default |
+|---|---|
+| base URL | `https://legacy.acme.io` |
+| path | `/ws/orders` |
+| username | none (you'd confirm whether it has a default) |
+| password | none (read from an environment variable) |
+| SOAP action | none until we know it |
+
+5. **Monitoring:** should any step turn events, meters or error reporting off? Default: none.
+6. **Observability and report:** where should events and meters go (none is a valid answer)? How should the campaign report be published, and should the live console stay on?
+7. **Java package:** which Kotlin package should I use? I'd suggest `io.aeris.qalipsis.orders`.
+
+Once you answer, I'll generate the scenario and `qalipsis.yml`.

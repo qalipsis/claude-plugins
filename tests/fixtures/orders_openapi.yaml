@@ -1,0 +1,111 @@
+openapi: 3.0.3
+info:
+  title: Orders API
+  version: "2.1"
+servers:
+  - url: https://orders.example.com/api/v2
+  - url: http://localhost:8080/api/v2
+paths:
+  /orders:
+    get:
+      operationId: listOrders
+      summary: List orders
+      security:
+        - apiKey: []
+      parameters:
+        - name: page
+          in: query
+          schema: { type: integer, default: 1 }
+        - name: X-Tenant
+          in: header
+          required: true
+          schema: { type: string }
+      responses:
+        "200":
+          description: ok
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: '#/components/schemas/Order' }
+    post:
+      operationId: createOrder
+      security:
+        - oauth2: [orders.write]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/NewOrder' }
+            example:
+              sku: "A-1"
+              quantity: 2
+      responses:
+        "201": { description: created }
+        "422": { description: invalid }
+  /orders/{orderId}:
+    get:
+      operationId: getOrder
+      security:
+        - apiKey: []
+      parameters:
+        - name: orderId
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        "200":
+          description: ok
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Order' }
+  /orders/{orderId}/documents:
+    post:
+      operationId: uploadDocument
+      requestBody:
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              properties:
+                file: { type: string, format: binary }
+                category: { type: string }
+      parameters:
+        - name: orderId
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        "204": { description: stored }
+components:
+  securitySchemes:
+    apiKey:
+      type: apiKey
+      in: header
+      name: X-Api-Key
+    oauth2:
+      type: oauth2
+      flows:
+        clientCredentials:
+          tokenUrl: https://auth.example.com/oauth/token
+          scopes:
+            orders.write: Create orders
+  schemas:
+    NewOrder:
+      type: object
+      required: [sku, quantity]
+      properties:
+        sku: { type: string }
+        quantity: { type: integer }
+        customer: { $ref: '#/components/schemas/Customer' }
+    Customer:
+      type: object
+      properties:
+        id: { type: string, format: uuid }
+        email: { type: string, format: email }
+    Order:
+      allOf:
+        - $ref: '#/components/schemas/NewOrder'
+        - type: object
+          properties:
+            id: { type: string }

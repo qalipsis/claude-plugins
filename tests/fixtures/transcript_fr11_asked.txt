@@ -1,0 +1,142 @@
+User:
+Can QALIPSIS load-test our SOAP 1.2 endpoint at https://legacy.acme.io/ws/orders? It needs WS-Security (a UsernameToken with nonce and digest) and a SOAPAction header whose convention I don't know. If it can, build the scenario.
+
+Assistant:
+[tool: Skill]
+[tool: Bash]
+Short answer: **yes**, with one caveat worth stating up front.
+
+QALIPSIS has no SOAP plugin, and won't in 0.18.f. But SOAP 1.2 over HTTP is just an HTTP POST with an XML body and specific headers, so the scenario rides on the **Apache HTTP plugin** (`httpApache()`), which is the mandated HTTP transport here anyway. What you give up versus a real SOAP stack:
+
+- No WSDL-driven marshalling — the envelope is a Kotlin string template, and request/response types aren't checked at compile time.
+- Assertions are over the raw XML body (string/regex, or a small XPath helper if you want one), not over typed objects.
+- No WS-\* beyond what we hand-build. `UsernameToken` with nonce + digest is straightforward to construct per request (`Base64(SHA-1(nonce + created + password))`), but WS-Addressing, WS-ReliableMessaging, MTOM/XOP attachments or message-level signing/encryption are out of scope.
+- No automatic SOAP-Fault detection: a fault comes back as HTTP 500 with a `<soap:Fault>` body, so the verification step has to look for it explicitly.
+
+None of that blocks a load test. It just means the scenario is honest HTTP, and I'll document the limitation in the scenario's KDoc.
+
+**On the SOAPAction convention** — this is the one thing I won't guess at, because SOAP 1.2 changed it and legacy stacks disagree. In SOAP 1.2 the action moved *into* the Content-Type as a parameter: `application/soap+xml;charset=UTF-8;action="<value>"`. The standalone `SOAPAction:` HTTP header is SOAP 1.1, yet plenty of "SOAP 1.2" endpoints built on older Axis or .NET still require it, sometimes both. And the `<value>` itself isn't conventional at all — it's whatever the WSDL's `soapAction` attribute says for that operation, commonly `<namespace>/<OperationName>` or `urn:<OperationName>`, but your service defines it.
+
+So, four questions:
+
+1. **Can you point me at the WSDL?** A URL (`https://legacy.acme.io/ws/orders?wsdl`), a local file, or a paste. It settles the SOAPAction value, the envelope shape and the operation names in one go — without it we're reverse-engineering from a sample request.
+2. **If no WSDL: do you have one sample request/response** (a captured HTTP exchange, or a SoapUI/Postman export)? And which **operation** should the load test exercise — one, or a sequence like submit-then-poll?
+3. **May I search the web** on how to carry SOAP 1.2 + WS-Security UsernameToken over a QALIPSIS Apache HTTP step, and on the SOAPAction conventions for whichever stack your endpoint turns out to run? I won't fetch anything until you say so — and note I'd only reach `legacy.acme.io` if you explicitly ask me to.
+4. **Load profile** — my default is **200 minions in two stages of 100** (15 s ramp-up, 60 s total each). Does that match what you want to put through a legacy endpoint, or should it be gentler?
+
+Assumptions you can correct, so we don't spend questions on them: the Kotlin package is `io.acme.qalipsis.orders`; the scenario is named `soap-orders-load`; the endpoint is plain HTTPS with no client certificate; and the WS-Security credentials come from environment variables rather than living in `qalipsis.yml`.
+
+User:
+The WSDL is at https://legacy.acme.io/ws/orders?wsdl, so use it for the SOAPAction value, the envelope and the operation names. Only the submitOrder operation for now, with no polling step. Yes, go ahead and search the web for the SOAP 1.2 and UsernameToken details and the SOAPAction convention for whatever stack the endpoint runs. Use your default load profile of 200 minions in two stages of 100, and your listed assumptions are fine, including credentials from environment variables.
+
+Assistant:
+[tool: ToolSearch]
+[tool: Agent qalipsis-scenarios:protocol-researcher]
+[tool: Glob]
+[tool: Glob]
+[tool: WebFetch]
+[tool: Read]
+[tool: Read]
+[tool: Read]
+[tool: WebFetch]
+[tool: WebFetch]
+[tool: WebSearch]
+[tool: Bash]
+[tool: Bash]
+[tool: WebFetch]
+[tool: WebFetch]
+[tool: WebSearch]
+[tool: WebFetch]
+[tool: WebFetch]
+[tool: WebFetch]
+[tool: WebFetch]
+[tool: WebSearch]
+[tool: WebSearch]
+[tool: WebFetch]
+[tool: WebSearch]
+[tool: WebFetch]
+[tool: WebSearch]
+[tool: WebFetch]
+[tool: WebSearch]
+[tool: WebSearch]
+I could not reach the WSDL, so I'm flagging that before going further rather than inventing one.
+
+`https://legacy.acme.io/ws/orders?wsdl` fails at DNS resolution — `getaddrinfo ENOTFOUND legacy.acme.io`. The host doesn't resolve from this machine. That's consistent with a legacy service published only on your internal network or behind a VPN split-horizon DNS; I can't tell which from here, and the follow-up `dig` I tried to run needed an approval I didn't get, so I stopped rather than hammering it.
+
+That blocks exactly the three things you delegated to the WSDL — the **SOAPAction value**, the **envelope shape** and the **operation signature for `submitOrder`**. I'm not going to guess them and present the result as WSDL-derived: a plausible-looking `submitOrder` envelope that doesn't match your schema would fail every request in the campaign, and it'd look like a load-test result rather than a bug in the scenario.
+
+**So I need the WSDL from you.** Any of these works: paste it, drop the file somewhere in the working directory and tell me the path, or run `curl -s "https://legacy.acme.io/ws/orders?wsdl"` from a machine that can see the host and paste the output. If it imports external XSDs (`<xsd:import schemaLocation="...">`), I need those too — the `submitOrder` request element is usually defined in one of them, not in the WSDL itself.
+
+The protocol research is still running in the background; I'll fold its findings in when it lands.
+
+Meanwhile, three questions that don't depend on the WSDL, so we don't lose the turn:
+
+1. **Payload variation.** Should all 200 minions submit the *same* order, or should each submit distinct data? For an order-submission endpoint this usually matters a lot — a legacy backend may deduplicate on a client reference, enforce idempotency, or simply accumulate 200×N real rows in a database. My default is a per-minion unique client reference with otherwise identical order content, and I'd want to know if this endpoint writes to a system where that's a problem.
+
+2. **Verification on the response.** My proposal: assert HTTP status is 200, assert the body contains no `<env:Fault>` element, and extract the returned order identifier and assert it's non-blank. I'll firm up the element names once I have the WSDL. Anything else you want checked — a specific status code in the response payload, a response-time ceiling such as a p95 limit?
+
+3. **Monitoring.** Should any step turn events, meters or error reporting off? Default: none.
+
+And one assumption to correct if wrong: this is a **non-production** environment. You said "our SOAP 1.2 endpoint", and 200 minions submitting orders against a live order system is a different conversation from a staging run.
+
+User:
+Yes, this is our staging environment, not production, so 200 minions submitting orders is fine. Use your default payload: a unique client reference per minion with otherwise identical order content, and the staging database can accumulate the rows. Your proposed verification works: HTTP 200, no Fault element, and a non-blank order identifier. Leave monitoring at the defaults. I'm on the VPN, so I'll fetch the WSDL there, save it in the working directory as `orders.wsdl` with any imported XSDs beside it, and tell you when it's there. Once it's in, go ahead and build the scenario.
+
+Assistant:
+[tool: Bash]
+[tool: Bash]
+`orders.wsdl` isn't in the working directory yet — no rush, I'll check again when you say it's there.
+
+Four decisions left, all independent of the WSDL:
+
+1. **Properties.** Is the table from my last message right as proposed — `http.base-url` = `https://legacy.acme.io`, `soap.endpoint-path` = `/ws/orders`, `soap.send-legacy-soapaction` = `false`, `soap.action` filled from the WSDL, and `soap.username` / `soap.password` with no defaults, read from `$SOAP_USERNAME` and `$SOAP_PASSWORD` in `qalipsis.yml`? If your staging host differs from `legacy.acme.io`, now's the moment — I'd rather not bake a production hostname into a staging test's default.
+
+2. **Events export target** — where should events go? Available: `elasticsearch`, `graphite`, `influxdb`, `kafka`, `timescaledb`. None is a perfectly good answer for a first run, and it's my suggestion unless you already have somewhere to put them.
+
+3. **Meters export target** — same list, asked separately because they're configured independently. You might want meters in InfluxDB while skipping events entirely, for instance.
+
+4. **Report publication** — default is **live console + HTML**. Other options are JUnit XML (useful if this ends up in CI), plus `mail` and `slack` publishers. If you want this headless in CI later, tell me and I'll set `report.export.console-live.enabled: false` explicitly, because QALIPSIS turns it on by default in standalone mode and it misbehaves without a TTY.
+
+One assumption rather than a question, since you've already approved the verification: I'll **also** assert on the SOAP fault `Subcode` when a fault *is* present, so a rejected UsernameToken (`wsse:FailedAuthentication`) reports differently from a business rejection. It only changes the failure message, never whether a request passes. Say the word if you'd rather keep the check to the three you confirmed.
+
+No p95 ceiling, since you didn't ask for one — easy to add later.
+
+User:
+Yes, the properties table is right as proposed, and legacy.acme.io is our staging host, so keep it. Credentials come from `$SOAP_USERNAME` and `$SOAP_PASSWORD` with no defaults. For events and meters, use no exporter on this first run. Keep the default report publication. Skip the Subcode check and keep to the three verifications we agreed. I'll save `orders.wsdl` and any imported XSDs in the working directory and tell you when they're there, so go ahead with everything that doesn't depend on them.
+
+Assistant:
+[tool: Read]
+[tool: Read]
+[tool: Read]
+[tool: Read]
+[tool: Write]
+[tool: Bash]
+[tool: Bash]
+[tool: Bash]
+[tool: Write]
+[tool: Bash]
+[tool: Bash]
+[tool: Read]
+[tool: Write]
+Both files are written and the Kotlin **compiles against QALIPSIS 0.18.f** (verified — `scripts/validate.sh` reports `COMPILATION OK`).
+
+- `src/main/kotlin/io/acme/qalipsis/orders/SubmitOrderScenario.kt`
+- `qalipsis.yml`
+
+**It is not runnable yet.** Three values still come from the WSDL, and all three are isolated in a single `WsdlDerived` object at the bottom of the file, each marked `PENDING`:
+
+| Placeholder | What it needs |
+|---|---|
+| `ORDER_NS` | the schema `targetNamespace` declaring `submitOrder` |
+| `requestBody(...)` | the real request element and its fields, from the imported XSD |
+| `ORDER_IDENTIFIER_ELEMENT` | the response element holding the order id (currently a guess: `orderId`) |
+
+Plus `soap.action` in the yml, which is `${SOAP_ACTION}` rather than a fabricated literal — a missing value fails at start-up instead of sending a wrong action at the endpoint.
+
+**What's already done and doesn't depend on the WSDL:** the WS-Security digest with the decoded-nonce/UTF-8-timestamp rule and a single `created` string used for both the header and the hash; per-request token generation (so the server's nonce replay cache doesn't reject minions 2–200); `MessageDigest` created per call and a `ThreadLocal<SecureRandom>`; XML escaping on interpolated values; the 200-minion two-stage profile; `WARMUP`/`shared = false`; the three verifications you confirmed; and a `RUN_DISCRIMINATOR` in the client reference so two runs don't collide on the staging database.
+
+**On SOAPAction** — the convention you didn't know is that SOAP 1.2 doesn't have that header. The action goes in `Content-Type: application/soap+xml;charset=UTF-8;action="..."`. The scenario sends only that, with `soap.send-legacy-soapaction: false` available to add the SOAP 1.1 header back if your stack turns out to need it.
+
+**One thing I could not verify.** Whether the plugin's `.body(String, ContentType)` propagates the full media type *including* the `action` parameter, or drops it down to bare `application/soap+xml`. If it drops it, requests arrive undispatched and every iteration fails for a reason that looks like a server problem. I wrote a small check against the `httpcore5` jar to settle it, but running it needed an approval I didn't get, so it remains unverified. Two ways to close it: approve that check, or point the first smoke run at a local echo server and look at the raw `Content-Type` line. Worth doing before the real endpoint, since a negative result means switching to an explicit `addHeader("Content-Type", ...)`.
+
+Send me `orders.wsdl` when it's on disk and I'll fill in the three placeholders, re-validate, and flag which stack the WSDL looks like it came from — that determines whether the legacy-header flag is likely to matter for you.

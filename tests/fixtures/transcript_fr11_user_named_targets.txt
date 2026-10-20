@@ -1,0 +1,148 @@
+User:
+QALIPSIS scenario for our checkout API (https://checkout.staging.acme.io). Export the events to Elasticsearch and the meters to Graphite, and tag everything with environment=staging.
+
+Assistant:
+[tool: Skill]
+[tool: Bash]
+[tool: Bash]
+[tool: Read]
+[tool: Bash]
+No HAR, cURL or OpenAPI file in the working directory, so I'll start from your intent. Here's what I already have locked from your message:
+
+- **System under test:** `https://checkout.staging.acme.io` → HTTP, so the **Apache HTTP plugin** (`httpApache()`), with `WARMUP` / `shared = false` connection handling.
+- **Events → Elasticsearch**, **meters → Graphite** (I'll confirm the exact config in the observability phase).
+- **`environment=staging`** → a global `factory.tags` entry, so every event and meter carries it.
+
+**Phase 1 — intent.** Four questions:
+
+1. **The journey.** What does a checkout run actually call, in order? A typical shape would be: create a cart → add an item → set the delivery address → POST the payment → poll the order status. Give me the real paths and methods (or drop a HAR / cURL / OpenAPI file in the working directory and I'll parse it with the skill's scripts instead — that's more accurate than either of us typing paths).
+
+2. **Authentication.** I'll assume the checkout API needs a bearer token obtained from an OAuth2 token endpoint, fetched once per minion before the journey. Correct me if it's an API key header, a session cookie, or nothing at all — and tell me the token endpoint if OAuth2 is right.
+
+3. **Kotlin package.** I propose `io.acme.qalipsis.checkout`, with the class `CheckoutScenario`. Adjust if your company root differs (your email suggests `com.aeris` / `io.aeris` might be the house convention).
+
+4. **Load profile.** Default: **200 minions in two stages of 50%** — 15 s ramp-up, 60 s total each (so 100 minions per stage, ~2 minutes of load). Say the word if you want a different volume or a longer soak.
+
+Assumptions you can correct rather than answer now: JSON request/response bodies, HTTPS on port 443, and no think-time pauses between steps.
+
+User:
+Yes, go with the flow you suggested: create a cart, add an item, set the delivery address, submit the payment, then poll the order status. There's no HAR, cURL, or OpenAPI file, so we'll work from that. Auth is OAuth2 client credentials: fetch one bearer token per minion from https://auth.staging.acme.io/oauth2/token, using client ID `checkout-loadtest` and a secret read from the `CHECKOUT_CLIENT_SECRET` environment variable. The package `io.acme.qalipsis.checkout` and class `CheckoutScenario` are fine. Keep your default load profile and the JSON, HTTPS on 443, and no think-time assumptions.
+
+Assistant:
+[tool: Read]
+[tool: Read]
+[tool: Read]
+Journey locked. **Phase 3 + 4 — the steps and what each one checks.** Here's the pipeline I'll build; four questions follow.
+
+```
+start → fetch-token → extract-access-token
+      → create-cart        POST /api/carts                 → cartId
+      → add-cart-item      POST /api/carts/{cartId}/items
+      → set-delivery-address PUT /api/carts/{cartId}/delivery-address
+      → submit-payment     POST /api/carts/{cartId}/payment → orderId
+      → poll-order-status  GET  /api/orders/{orderId}
+```
+
+1. **Paths and status codes.** Are those paths right, and do the creating calls return `201` with the id in a JSON field (`cartId`, then `orderId`)? If your API nests it (`{"data":{"id":…}}`) or returns the id in a `Location` header, tell me — that changes how I extract it.
+
+2. **Payment payload.** What does `submit-payment` send? My default is a fixed test card: `{"method":"card","cardToken":"<tok>","amount":<cart total>}` with the token as a `@Property` (`checkout.payment-card-token`, no default, so it fails fast if unset). Correct the field names, or say "whatever, it's staging" and I'll go with that shape.
+
+3. **Polling the order.** `poll-order-status` needs a stop condition. Default: `iterate(iterations = 10, period = Duration.ofSeconds(1))` with a `verify` that the status is one of `CONFIRMED` / `PAID`, failing the iteration after ~10 s. Is 10 s a realistic settlement window for staging, and what's the terminal status string?
+
+4. **Latency SLA.** I'll put a campaign-level meter assertion on `submit-payment` — `p95 < 800 ms` on time-to-last-byte — since that's the step that matters commercially, plus per-step `verify` on status codes. Do you want a different threshold, or SLAs on the other steps too?
+
+Assumptions you can correct instead of answering: the item is a `@Property` SKU (`checkout.sku`, default `A-1`) with quantity 2; the delivery address is a fixed staging address inlined in the scenario; all bodies are JSON.
+
+User:
+Yes, the paths and status codes are right, and the creating calls return `201` with the id in a top-level JSON field (`cartId`, then `orderId`). For the payment, use your default shape with the test card token from `checkout.payment-card-token`; it's staging, so that's fine. For polling, your default of 10 one-second iterations is fine, and `CONFIRMED` or `PAID` as the terminal status works. For the latency SLA, keep `p95 < 800 ms` on `submit-payment` and skip SLAs on the other steps. Go ahead and generate the scenario.
+
+Assistant:
+[tool: Bash]
+[tool: Read]
+[tool: Read]
+[tool: Read]
+[tool: Read]
+[tool: Read]
+Before I write Kotlin: four decisions still need your word — they end up baked into `qalipsis.yml`, and a wrong default there shows up as a failed campaign rather than a compile error. One round, then I generate.
+
+**1. Monitoring opt-out.** Should any step turn events, meters or error reporting off? **Default: none** — in 0.18.f every plugin step already records events and meters, so I'd generate no `monitoring {}` or `report {}` blocks at all. The one candidate worth naming: `poll-order-status` fires up to 10× per minion, so at 200 minions it's up to 2 000 extra event sets going into Elasticsearch. Want `monitoring { events = false }` on that step only, or leave everything on?
+
+**2. Properties.** Every tunable is a `@Property`. Confirm or correct this table:
+
+| Key | Default |
+|---|---|
+| `http.base-url` | `https://checkout.staging.acme.io` |
+| `oauth.token-url` | `https://auth.staging.acme.io` |
+| `oauth.client-id` | `checkout-loadtest` |
+| `oauth.client-secret` | *(secret — no default; `${CHECKOUT_CLIENT_SECRET}` in the yml)* |
+| `oauth.scope` | `checkout.write` ← **guess**, I don't know your real scope |
+| `checkout.sku` | `A-1` |
+| `checkout.quantity` | `2` |
+| `checkout.payment-card-token` | *(no default; `${CHECKOUT_PAYMENT_CARD_TOKEN}` in the yml)* |
+| `checkout.payment-amount` | `49.90` |
+| `checkout.order-poll-attempts` | `10` |
+| `checkout.payment-p95-ms` | `800` |
+
+The delivery address is fixed staging test data inlined in the request body, not a property — say so if you'd rather parameterise it.
+
+**3. Export endpoints.** Elasticsearch and Graphite are confirmed as the targets, but I need where they live. My proposal:
+
+```yaml
+events.export.elasticsearch:  urls: http://elasticsearch.staging.acme.io:9200
+                              index: qalipsis-events
+meters.export.graphite:       host: graphite.staging.acme.io
+                              port: 2003
+```
+
+Does Elasticsearch need a username/password (I'd write `${ELASTIC_PASSWORD}`)? And is Graphite's carbon plaintext port really 2003?
+
+**4. Report publication.** Default **live console + HTML** into `./build/reports/qalipsis/html`. If this runs in CI I'll set `report.export.console-live.enabled: false` explicitly and add JUnit output — it's on by default in standalone mode and breaks headless runs. Which way?
+
+User:
+Yes, go with your defaults on all four. Leave monitoring on for every step, and accept the property table as written, including `checkout.write` as the scope for now. Use `http://elasticsearch.staging.acme.io:9200` with index `qalipsis-events`, and Graphite at `graphite.staging.acme.io` port 2003. Elasticsearch uses the username `qalipsis` and the password from `${ELASTIC_PASSWORD}`. Keep the default report publication, since this runs on my machine, not in CI. Then generate it.
+
+Assistant:
+[tool: Read]
+[tool: Read]
+[tool: Write]
+[tool: Bash]
+[tool: Write]
+Both files are written and the scenario compiles.
+
+## Delivered
+
+**`src/main/kotlin/io/acme/qalipsis/checkout/CheckoutScenario.kt`** — the journey, 14 named steps:
+
+```
+start-journey → fetch-token → verify-token → extract-access-token
+  → create-cart → verify-cart-created → extract-cart-id
+  → add-cart-item → verify-item-added → keep-state-after-item
+  → set-delivery-address → verify-delivery-address-set → keep-state-after-address
+  → submit-payment → [timer p95 < 800 ms] → verify-payment-accepted → extract-order-id
+  → poll-order-status (×10, 1 s) → verify-order-settled
+```
+
+A `CheckoutJourneyState` data class carries the token, cart id and order id down the pipeline, so nothing is re-parsed. The p95 SLA is a `timer(…).shouldSatisfy { … }` on `submit-payment`, which fails the **campaign** on the aggregate — distinct from the per-step `verify` blocks, which fail single iterations.
+
+**`qalipsis.yml`** — every `@Property` with its confirmed default, plus:
+
+```yaml
+events.export.elasticsearch   urls http://elasticsearch.staging.acme.io:9200, index qalipsis-events
+meters.export.graphite        graphite.staging.acme.io:2003
+factory.tags.environment      staging
+report.export                 console-live + html
+```
+
+`factory.tags` is what gets `environment=staging` onto every exported event *and* meter — it's a factory-level tag, not something repeated per step.
+
+## What was verified, and what wasn't
+
+- **Compiles** against the QALIPSIS 0.18.f BOM, first attempt, via the skill's validation project. That checks the DSL, imports and types — nothing more.
+- **Not run.** No request has touched `checkout.staging.acme.io`, so the paths, status codes and JSON field names are your description compiled into Kotlin, not observed behaviour. The first real campaign is where `201` vs `200` or a nested id field will surface.
+
+## Open items
+
+1. **`oauth.scope: checkout.write` is still my guess** — you accepted it "for now". A wrong scope fails every minion at `fetch-token`, so it's worth a one-line check against your auth server config before the first run.
+2. Three environment variables must be set: `CHECKOUT_CLIENT_SECRET`, `CHECKOUT_PAYMENT_CARD_TOKEN`, `ELASTIC_PASSWORD`.
+3. **Every minion fetches its own token**, so at 200 minions the auth server takes the same load as the checkout API. Documented as a limitation in the KDoc; say the word and I'll move `fetch-token` to a non-injected branch with `shelve`/`unshelve`.
+4. Monitoring stayed on everywhere per your answer — if `poll-order-status` turns out to flood the `qalipsis-events` index, `monitoring { events = false }` on that step is a one-line change.

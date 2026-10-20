@@ -1,0 +1,446 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://qalipsis.io/schemas/claude/step-graph-1.json",
+  "title": "QALIPSIS scenario step graph",
+  "description": "Normalized, tool-produced description of a scenario. Every input parser emits this shape and the skill generates Kotlin from it.",
+  "type": "object",
+  "required": [
+    "version",
+    "scenario",
+    "steps"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "version": {
+      "const": 1
+    },
+    "scenario": {
+      "type": "object",
+      "required": [
+        "name"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "name": {
+          "type": "string",
+          "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$"
+        },
+        "package": {
+          "type": "string",
+          "pattern": "^[a-z][a-z0-9_]*(\\.[a-z][a-z0-9_]*)*$"
+        },
+        "description": {
+          "type": "string"
+        },
+        "minionsCount": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "profile": {
+          "type": "object",
+          "required": [
+            "type"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "type": {
+              "enum": [
+                "stages",
+                "immediate",
+                "regular",
+                "faster",
+                "more",
+                "timeframe",
+                "userDefined"
+              ]
+            },
+            "completion": {
+              "enum": [
+                "GRACEFUL",
+                "HARD"
+              ]
+            },
+            "stages": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "required": [
+                  "minionsPercentage",
+                  "rampUp",
+                  "total"
+                ],
+                "additionalProperties": false,
+                "properties": {
+                  "minionsPercentage": {
+                    "type": "number",
+                    "exclusiveMinimum": 0,
+                    "maximum": 100
+                  },
+                  "rampUp": {
+                    "type": "string",
+                    "description": "ISO-8601 duration, e.g. PT15S"
+                  },
+                  "total": {
+                    "type": "string"
+                  },
+                  "resolution": {
+                    "type": "string"
+                  }
+                }
+              }
+            },
+            "parameters": {
+              "type": "object",
+              "description": "Parameters of the non-stages profiles."
+            }
+          }
+        },
+        "defaults": {
+          "type": "object",
+          "description": "One entry per plugin namespace, e.g. httpApache, kafka, sql.",
+          "additionalProperties": {
+            "type": "object"
+          }
+        }
+      }
+    },
+    "steps": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "id",
+          "plugin"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$"
+          },
+          "plugin": {
+            "type": "string",
+            "description": "DSL namespace: httpApache, netty, kafka, sql, \u2026"
+          },
+          "step": {
+            "type": "string",
+            "description": "Step function: http, tcp, consume, poll, save, search, \u2026"
+          },
+          "source": {
+            "type": "object",
+            "additionalProperties": true,
+            "properties": {
+              "type": {
+                "enum": [
+                  "har",
+                  "curl",
+                  "openapi",
+                  "manual"
+                ]
+              },
+              "securityScheme": {
+                "type": "string"
+              },
+              "operationId": {
+                "type": "string"
+              },
+              "order": {
+                "type": "integer"
+              }
+            }
+          },
+          "request": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "kind": {
+                "enum": [
+                  "simple",
+                  "form",
+                  "multipart"
+                ]
+              },
+              "method": {
+                "enum": [
+                  "GET",
+                  "POST",
+                  "PUT",
+                  "PATCH",
+                  "DELETE",
+                  "HEAD",
+                  "OPTIONS",
+                  "TRACE",
+                  "CONNECT"
+                ]
+              },
+              "path": {
+                "type": "string"
+              },
+              "httpVersion": {
+                "enum": [
+                  "HTTP_1_1",
+                  "HTTP_2"
+                ]
+              },
+              "headers": {
+                "type": "object",
+                "additionalProperties": {
+                  "type": "string"
+                }
+              },
+              "parameters": {
+                "type": "object",
+                "additionalProperties": {
+                  "type": "string"
+                }
+              },
+              "fields": {
+                "type": "object",
+                "additionalProperties": {
+                  "type": "string"
+                }
+              },
+              "body": {
+                "type": "string"
+              },
+              "contentType": {
+                "type": "string"
+              },
+              "basicAuth": {
+                "type": "boolean"
+              }
+            }
+          },
+          "connectionOverride": {
+            "type": [
+              "object",
+              "null"
+            ],
+            "additionalProperties": true
+          },
+          "extract": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": [
+                "name",
+                "from"
+              ],
+              "additionalProperties": false,
+              "properties": {
+                "name": {
+                  "type": "string"
+                },
+                "from": {
+                  "enum": [
+                    "body",
+                    "header",
+                    "cookie"
+                  ]
+                },
+                "path": {
+                  "type": "string",
+                  "description": "JSON path for a body, header or cookie name otherwise."
+                }
+              }
+            }
+          },
+          "verify": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": [
+                "kind"
+              ],
+              "additionalProperties": false,
+              "properties": {
+                "kind": {
+                  "enum": [
+                    "status",
+                    "body-contains",
+                    "body-json-path",
+                    "header",
+                    "duration"
+                  ]
+                },
+                "equals": {},
+                "oneOf": {
+                  "type": "array"
+                },
+                "path": {
+                  "type": "string"
+                },
+                "name": {
+                  "type": "string"
+                },
+                "lessThan": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "optOut": {
+            "type": [
+              "object",
+              "null"
+            ],
+            "additionalProperties": false,
+            "description": "Explicit monitoring opt-out; null means the QALIPSIS defaults (everything on).",
+            "properties": {
+              "events": {
+                "type": "boolean"
+              },
+              "meters": {
+                "type": "boolean"
+              },
+              "reportErrors": {
+                "type": "boolean"
+              },
+              "reason": {
+                "type": "string"
+              }
+            }
+          }
+        }
+      }
+    },
+    "dropped": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "url",
+          "reason"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "url": {
+            "type": "string"
+          },
+          "reason": {
+            "enum": [
+              "websocket",
+              "sse",
+              "static-asset",
+              "duplicate",
+              "unsupported-scheme",
+              "other-host",
+              "redirect"
+            ]
+          },
+          "detail": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "joins": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "left",
+          "right"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "left": {
+            "type": "string"
+          },
+          "right": {
+            "type": "string"
+          },
+          "timeout": {
+            "type": "string",
+            "default": "PT10S"
+          },
+          "leftKey": {
+            "type": "string"
+          },
+          "rightKey": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "properties": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "key"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "key": {
+            "type": "string",
+            "pattern": "^[a-z0-9]+([-.][a-z0-9]+)*$"
+          },
+          "default": {
+            "type": [
+              "string",
+              "number",
+              "boolean",
+              "null"
+            ]
+          },
+          "secret": {
+            "type": "boolean",
+            "default": false
+          },
+          "env": {
+            "type": "string"
+          },
+          "description": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "export": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "events": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "meters": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "factoryTags": {
+      "type": "object",
+      "additionalProperties": {
+        "type": "string"
+      }
+    },
+    "reports": {
+      "type": "array",
+      "items": {
+        "enum": [
+          "console-live",
+          "console",
+          "ascii",
+          "html",
+          "junit",
+          "database",
+          "mail",
+          "slack"
+        ]
+      }
+    },
+    "warnings": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    }
+  }
+}
