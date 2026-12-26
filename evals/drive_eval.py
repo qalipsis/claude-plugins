@@ -156,7 +156,12 @@ def simulate_user(request: str, notes: str, turns: list[dict], model: str, scrat
     return summarize(events)
 
 
-IGNORED_DIRS = {".validation", ".simulated-user"}
+IGNORED_DIRS = {".validation", ".simulated-user", ".claude"}
+SCENARIO_PATTERNS = ("*.yaml", "*.yml", "*.json", "*.kt")
+# Configuration files of the campaign or of tools, never a scenario.
+NOT_SCENARIOS = {"qalipsis.yml", "qalipsis.yaml", "application.yml", "application.yaml", "package.json",
+                 # Files the eval harness writes next to the deliverables.
+                 "drive.json", "tool_calls.json", "check_output.json", "check_transcript.json", "summary.json", "budget.json"}
 
 
 def produced(workdir: pathlib.Path, pattern: str) -> list[pathlib.Path]:
@@ -164,14 +169,18 @@ def produced(workdir: pathlib.Path, pattern: str) -> list[pathlib.Path]:
 
 
 def scenario_files(workdir: pathlib.Path, fixtures: pathlib.Path) -> list[pathlib.Path]:
-    """Kotlin files the assistant produced or edited: a fixture counts only once it differs from the original."""
+    """Scenario files (YAML, JSON or Kotlin) the assistant produced or edited: a fixture counts only once it
+    differs from the original."""
     def untouched(path: pathlib.Path) -> bool:
         if "fixtures" not in path.parts:
             return False
         original = fixtures.joinpath(*path.parts[path.parts.index("fixtures") + 1:])  # nested fixtures included
         return original.is_file() and original.read_bytes() == path.read_bytes()
 
-    return [path for path in produced(workdir, "*.kt") if not untouched(path)]
+    return [
+        path for pattern in SCENARIO_PATTERNS for path in produced(workdir, pattern)
+        if path.name not in NOT_SCENARIOS and not untouched(path)
+    ]
 
 
 def deliverables_exist(workdir: pathlib.Path, fixtures: pathlib.Path, needs_yml: bool = True) -> bool:

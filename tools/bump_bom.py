@@ -4,12 +4,13 @@
 An upgrade touches more than one file by design: the validation project's properties decide what
 the scenarios compile against, and the plugin manifest's version metadata is what a user sees
 before installing. This tool owns that fan-out so it cannot rot; `tools/lint_plugin.py` fails the
-build if it ever does.
+build if it ever does. After a bump of the BOM, regenerate the JSON Schema of the scenarios with
+`tools/refresh_schema.sh`: the steps and options it lists are those of the pinned version.
 
 Usage:
-    python3 tools/bump_bom.py 0.18.g                        # the QALIPSIS BOM
-    python3 tools/bump_bom.py --gradle-plugin 0.1.7         # the QALIPSIS Gradle plugin
-    python3 tools/bump_bom.py 0.18.g --gradle-plugin 0.1.7 --kotest 5.9.1 --jackson 2.17.2
+    python3 tools/bump_bom.py 0.19.b                        # the QALIPSIS BOM
+    python3 tools/bump_bom.py --gradle-plugin 0.1.9         # the QALIPSIS Gradle plugin
+    python3 tools/bump_bom.py 0.19.b --gradle-plugin 0.1.9 --kotest 5.9.1 --jackson 2.17.2
 """
 
 from __future__ import annotations
@@ -55,7 +56,7 @@ def bump_bom(new: str) -> list[str]:
 
 def main(argv=None) -> int:
     parser = argparse.ArgumentParser(description="Bump the pinned versions.")
-    parser.add_argument("bom", nargs="?", help="new QALIPSIS BOM version, e.g. 0.18.g")
+    parser.add_argument("bom", nargs="?", help="new QALIPSIS BOM version, e.g. 0.19.b")
     parser.add_argument("--gradle-plugin", help="new io.qalipsis.bootstrap version")
     parser.add_argument("--kotest", help="new Kotest version")
     parser.add_argument("--jackson", help="new Jackson version")

@@ -24,17 +24,17 @@ import io.qalipsis.api.steps.innerJoin
 import io.qalipsis.api.steps.map
 import io.qalipsis.api.steps.returns
 import io.qalipsis.api.steps.verify
-import io.qalipsis.plugins.http.ConnectionStrategyType
-import io.qalipsis.plugins.http.configuration.defaults
-import io.qalipsis.plugins.http.http
-import io.qalipsis.plugins.http.httpApache
-import io.qalipsis.plugins.http.request.HttpMethod
+import io.netty.handler.codec.http.HttpHeaderValues
+import io.netty.handler.codec.http.HttpMethod
+import io.qalipsis.plugins.netty.configuration.defaults
+import io.qalipsis.plugins.netty.http.spec.closeHttp
+import io.qalipsis.plugins.netty.http.spec.http
+import io.qalipsis.plugins.netty.netty
 import io.qalipsis.plugins.kafka.configuration.defaults
 import io.qalipsis.plugins.kafka.consumer.consume
 import io.qalipsis.plugins.kafka.kafka
 import io.qalipsis.plugins.kafka.serdes.jsonSerde
 import java.time.Duration
-import org.apache.hc.core5.http.ContentType
 import org.apache.kafka.clients.consumer.OffsetResetStrategy
 import org.apache.kafka.common.serialization.Serdes
 
@@ -80,13 +80,10 @@ class KafkaJoinScenario(
                     )
                 }
             }
-            httpApache().defaults {
-                connect {
+            netty().defaults {
+                httpConnection {
                     url(baseUrl)
-                    connectionStrategy {
-                        strategyType = ConnectionStrategyType.WARMUP
-                        shared = false
-                    }
+                    keepConnectionAlive = true
                 }
             }
             kafka().defaults {
@@ -103,16 +100,17 @@ class KafkaJoinScenario(
             }
             .configure { name = "generate-device-state" }
 
-            .httpApache().http {
+            .netty().http {
                 name = "push-device-state"
                 request { context, deviceState ->
                     simple(HttpMethod.POST, "/data")
-                        .body(objectMapper.writeValueAsString(deviceState), ContentType.APPLICATION_JSON)
+                        .body(objectMapper.writeValueAsString(deviceState), HttpHeaderValues.APPLICATION_JSON)
                         .addHeader("X-Device-Id", context.minionId)
                 }
             }
-            .verify { result -> result.response?.code shouldBe 202 }
+            .verify { result -> result.response?.statusCode shouldBe 202 }
             .configure { name = "verify-push-accepted" }
+            .netty().closeHttp("push-device-state")
             .map { result -> result.input }
             .configure { name = "keep-device-state" }
 

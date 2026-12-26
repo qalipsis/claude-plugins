@@ -22,7 +22,7 @@ from urllib.parse import urlsplit
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 
-from _stepgraph import (  # noqa: E402
+from _scenario import (  # noqa: E402
     FORM_MIME, MULTIPART_MIME, add_property, emit, fail, kebab, new_graph, step_id,
 )
 
@@ -41,7 +41,7 @@ SAMPLES = {
 
 
 def parse_args(argv=None):
-    parser = argparse.ArgumentParser(description="Convert OpenAPI operations into a QALIPSIS step graph.")
+    parser = argparse.ArgumentParser(description="Convert OpenAPI operations into a declarative QALIPSIS scenario (YAML).")
     parser.add_argument("spec", help="path to the OpenAPI 3.x or Swagger 2.0 document (YAML or JSON)")
     parser.add_argument("--operation", action="append", default=[], help="operationId, repeatable")
     parser.add_argument("--method", help="HTTP method, used with --path when there is no operationId")
@@ -49,7 +49,8 @@ def parse_args(argv=None):
     parser.add_argument("--list", action="store_true", help="list the operations and exit")
     parser.add_argument("--ignore-examples", action="store_true", help="synthesize bodies from the schema")
     parser.add_argument("--scenario-name", help="kebab-case scenario name")
-    parser.add_argument("--package", help="Kotlin package of the generated scenario")
+    parser.add_argument("--format", choices=("yaml", "json", "graph"), default="yaml",
+                        help="format of the scenario (default: yaml); graph prints the parsed journey")
     return parser.parse_args(argv)
 
 
@@ -243,8 +244,6 @@ def add_token_step(graph: dict, spec: Spec, scheme: dict, scopes: list, taken_id
         fields["scope"] = " ".join(scopes)
     step = {
         "id": step_id("POST", "oauth-token", taken_ids),
-        "plugin": "httpApache",
-        "step": "http",
         "source": {"type": "openapi", "securityScheme": "oauth2.clientCredentials", "order": 0},
         "request": {
             "kind": "form",
@@ -296,10 +295,11 @@ def build_step(graph: dict, spec: Spec, selected: dict, args, taken_ids: set) ->
                 description=f"Header {name} of {selected['id']}",
             )
         elif location == "path":
-            add_property(
+            placeholder = add_property(
                 graph, f"{prefix}.{kebab(name)}", default=str(sample),
                 description=f"Path parameter {name} of {selected['id']}",
             )
+            request["path"] = request["path"].replace("{" + name + "}", placeholder)
 
     kind, fragment = body_from(spec, operation, parameters, args.ignore_examples)
     request["kind"] = kind
@@ -333,8 +333,6 @@ def build_step(graph: dict, spec: Spec, selected: dict, args, taken_ids: set) ->
     status = success_status(operation)
     graph["steps"].append({
         "id": step_id(selected["method"], selected["path"], taken_ids),
-        "plugin": "httpApache",
-        "step": "http",
         "source": {
             "type": "openapi",
             "operationId": selected["id"],
@@ -389,7 +387,7 @@ def main(argv=None) -> None:
 
     selected = select(spec, args)
     name = args.scenario_name or kebab(spec.title, "api-journey")
-    graph = new_graph(name, args.package, description=f"Journey derived from {spec.title}")
+    graph = new_graph(name, description=f"Journey derived from {spec.title}")
     taken_ids: set[str] = set()
     for operation in selected:
         build_step(graph, spec, operation, args, taken_ids)
@@ -397,10 +395,8 @@ def main(argv=None) -> None:
     placeholder = add_property(
         graph, "http.base-url", default=spec.base_url(), description="Base URL of the system under test",
     )
-    graph["scenario"]["defaults"] = {
-        "httpApache": {"url": placeholder, "strategy": "WARMUP", "shared": False, "version": "HTTP_1_1"}
-    }
-    emit(graph)
+    graph["scenario"]["connection"] = {"url": placeholder, "version": "HTTP_1_1", "keepConnectionAlive": True}
+    emit(graph, args.format)
 
 
 if __name__ == "__main__":

@@ -4,11 +4,14 @@ namespace: none
 coordinate: io.qalipsis.plugin:qalipsis-plugin-slack
 gradle: slack()
 steps: []
+declarative: []
 exports: []
 publishes: [report]
 ---
 
 # Slack plugin — report publication only
+
+This plugin has no step, in declarative scenarios as in Kotlin: its report publication is configured in qalipsis.yml whatever the format of the scenario.
 
 No scenario steps. The plugin posts the campaign report to a Slack channel when the campaign
 ends.

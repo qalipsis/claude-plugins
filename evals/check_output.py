@@ -3,10 +3,14 @@
 
 These are the acceptance criteria of the specification turned into something a machine can
 answer, so a regression in the skill shows up as a failing check rather than as a scenario a
-user discovers is wrong. They are intentionally textual: they run without a JVM, in CI and in
-the eval loop, next to (not instead of) the compilation in scripts/validate.sh.
+user discovers is wrong. They run without a JVM, in CI and in the eval loop, next to (not instead
+of) the verification with QALIPSIS in scripts/validate.sh.
+
+A declarative scenario (.yaml, .yml, .json) is checked structurally with PyYAML and against the
+schema with scripts/check_scenario.py; a Kotlin scenario (.kt), the fallback format, textually.
 
 Usage:
+    python3 check_output.py my-scenario.yaml [--yml qalipsis.yml] [--json]
     python3 check_output.py MyScenario.kt [--yml qalipsis.yml] [--json]
 """
 
@@ -16,13 +20,19 @@ import argparse
 import json
 import pathlib
 import re
+import subprocess
 import sys
+
+SKILL_DIR = pathlib.Path(__file__).resolve().parent.parent / "plugins" / "qalipsis-scenarios" / "skills" / "qalipsis-scenario"
+SCHEMA_FILE = SKILL_DIR / "references" / "scenario.schema.json"
+CHECK_SCENARIO = SKILL_DIR / "scripts" / "check_scenario.py"
+DECLARATIVE_SUFFIXES = (".yaml", ".yml", ".json")
 
 # Assertion libraries that are not Kotest and must not appear in a generated scenario.
 FOREIGN_ASSERTIONS = ("assertk", "org.junit.jupiter.api.Assertions", "org.assertj", "kotlin.test.assert")
 CONNECTION_SETTING = re.compile(r"\b(url\(|address\(|bootstrap\(|connection\s*\{|connect\s*\{)")
-STEP_BLOCK = re.compile(r"\.(httpApache|netty|kafka|sql|cassandra|mongodb|elasticsearch|influxdb|graphite|"
-                        r"redisLettuce|rabbitmq|jms|jakarta|r2dbcJasync)\(\)\s*\n?\s*\.(\w+)\s*(\{|\()")
+STEP_BLOCK = re.compile(r"\.(netty|kafka|sql|cassandra|mongodb|elasticsearch|influxdb|graphite|"
+                        r"redisLettuce|rabbitmq|jms|jakarta)\(\)\s*\n?\s*\.(\w+)\s*(\{|\()")
 PROPERTY = re.compile(r'@Property\(\s*name\s*=\s*"([^"]+)"')
 HARD_CODED_URL = re.compile(r'"(https?://(?!localhost|127\.0\.0\.1)[^"]+)"')
 # The @Property default is where an endpoint belongs; the annotation's arguments may span lines.
@@ -33,7 +43,6 @@ STAGE_PERCENTAGE = re.compile(r"stage\(\s*(?:minionsPercentage\s*=\s*)?([0-9]+(?
 
 # DSL namespace -> the package whose `configuration.defaults` extension it needs.
 PLUGIN_PACKAGES = {
-    "httpApache": "http",
     "netty": "netty",
     "kafka": "kafka",
     "sql": "sql",
@@ -46,7 +55,6 @@ PLUGIN_PACKAGES = {
     "rabbitmq": "rabbitmq",
     "jms": "jms",
     "jakarta": "jakarta",
-    "r2dbcJasync": "r2dbc.jasync",
 }
 
 
@@ -69,6 +77,17 @@ def strip_comments(code: str) -> str:
     """Removes comments without eating URLs: the // of https:// is preceded by a colon."""
     code = re.sub(r"/\*.*?\*/", "", code, flags=re.DOTALL)
     return re.sub(r"(?<!:)//[^\n]*", "", code)
+
+
+def strip_yaml_comments(text: str) -> str:
+    """Removes the comment lines and the trailing comments of a YAML document: the header of a
+    scenario lists the dropped requests, which must not count as steps."""
+    lines = []
+    for line in text.splitlines():
+        if line.lstrip().startswith("#"):
+            continue
+        lines.append(re.sub(r"\s+#[^\"'\n]*$", "", line))
+    return "\n".join(lines)
 
 
 def balanced_block(code: str, open_brace: int) -> str:
@@ -123,18 +142,16 @@ def check_scenario(code: str, report: Report) -> None:
     defaults = "\n".join(defaults_list)
     steps_only = without_defaults(clean, defaults_list)
 
-    uses_http = "httpApache()" in clean or "netty().http" in clean or ".http {" in clean
     report.add(
-        "apache-http-plugin",
-        not re.search(r"netty\(\)\s*\n?\s*\.http", clean),
-        "HTTP steps must use httpApache(), not the legacy Netty HTTP step.",
+        "netty-http-plugin",
+        "httpApache()" not in clean,
+        "HTTP steps must use netty().http, the HTTP plugin no longer exists since QALIPSIS 0.19.",
     )
-    if uses_http and "httpApache()" in clean:
-        warmup = "ConnectionStrategyType.WARMUP" in defaults and re.search(r"shared\s*=\s*false", defaults)
+    if re.search(r"netty\(\)\s*\n?\s*\.http\s*\{", clean):
         report.add(
-            "explicit-warmup-strategy",
-            bool(warmup),
-            "The HTTP defaults must set ConnectionStrategyType.WARMUP with shared = false.",
+            "http-connection-kept-alive",
+            bool(re.search(r"httpConnection\s*\{[^}]*keepConnectionAlive\s*=\s*true", defaults)),
+            "The Netty defaults must declare httpConnection with keepConnectionAlive = true.",
         )
 
     redundant = [
@@ -280,14 +297,22 @@ def is_secret_key(key: str) -> bool:
 
 def check_yml(code: str, yml_text: str, report: Report) -> None:
     keys = flatten_yml(yml_text)
-    declared = set(PROPERTY.findall(code))
-    missing = sorted(key for key in declared if key not in keys)
+    # A property with an orElse default needs no entry: the default lives in the scenario.
+    required = {
+        match.group(1) for match in re.finditer(r'@Property\(\s*name\s*=\s*"([^"]+)"\s*\)', code)
+    }
+    missing = sorted(key for key in required if key not in keys)
     report.add(
         "properties-match-yml",
         not missing,
-        "Properties declared in the scenario but absent from qalipsis.yml: " + ", ".join(missing),
+        "Properties without default in the scenario but absent from qalipsis.yml: " + ", ".join(missing),
     )
+    check_yml_campaign(yml_text, report)
 
+
+def check_yml_campaign(yml_text: str, report: Report) -> None:
+    """The campaign part of qalipsis.yml, whatever the format of the scenario."""
+    keys = flatten_yml(yml_text)
     for family in ("events", "meters"):
         enabled = f"{family}.export.enabled" in keys
         targets = [
@@ -334,6 +359,204 @@ def check_yml(code: str, yml_text: str, report: Report) -> None:
     if secrets and not inlined:
         report.checks["secrets-are-placeholders"]["detail"] = "All secret keys use placeholders."
 
+# --------------------------------------------------------------------------------------------
+# Declarative scenarios
+# --------------------------------------------------------------------------------------------
+
+# Options of a step that open a connection, compared with the plugin defaults.
+CONNECTION_OPTIONS = ("connect", "bootstrap", "connection", "connectionString", "hosts", "url", "servers")
+KEBAB_CASE = re.compile(r"^[a-z0-9]+(-[a-z0-9]+)*$")
+VERIFYING_STEPS = ("verify", "verifyAndMap", "verifyIncreasing", "verifyDecreasing")
+
+
+def step_types() -> set[str]:
+    definitions = json.loads(SCHEMA_FILE.read_text(encoding="utf-8"))["$defs"]
+    return set(definitions["rootStep"]["properties"]) | set(definitions["nextStep"]["properties"])
+
+
+def iter_steps(steps, known: set[str]):
+    """Yields (type, options) for every step of a chain, nested chains included (joins, splits)."""
+    for item in steps if isinstance(steps, list) else []:
+        if not (isinstance(item, dict) and len(item) == 1):
+            continue
+        step_type, options = next(iter(item.items()))
+        if step_type not in known:
+            continue
+        yield step_type, options
+        for value in (options.values() if isinstance(options, dict) else []):
+            nested = value.get("steps") if isinstance(value, dict) else value
+            yield from iter_steps(nested, known)
+
+
+def load_declarative(path: pathlib.Path) -> list[dict]:
+    import yaml  # PyYAML is a requirement of the declarative checks, as of scripts/check_scenario.py.
+    text = path.read_text(encoding="utf-8", errors="replace")
+    documents = [json.loads(text)] if path.suffix == ".json" else list(yaml.safe_load_all(text))
+    return [document for document in documents if isinstance(document, dict)]
+
+
+def check_declarative(path: pathlib.Path, report: Report) -> list[dict]:
+    result = subprocess.run([sys.executable, str(CHECK_SCENARIO), str(path)], capture_output=True, text=True)
+    report.add(
+        "matches-schema",
+        result.returncode == 0,
+        "scripts/check_scenario.py reports: " + (result.stdout + result.stderr).strip()[-600:],
+    )
+    documents = load_declarative(path)
+    known = step_types()
+    for document in documents:
+        check_declarative_document(document, path.read_text(encoding="utf-8", errors="replace"), known, report)
+    return documents
+
+
+def check_declarative_document(document: dict, text: str, known: set[str], report: Report) -> None:
+    scenario = document.get("scenario") or {}
+    defaults = scenario.get("defaults") or {}
+    steps = [step for chain in ("load", "background") for step in iter_steps(document.get(chain), known)]
+    options_of = [options if isinstance(options, dict) else {} for _, options in steps]
+
+    names = [options.get("name") for options in options_of]
+    report.add(
+        "every-step-named",
+        all(isinstance(name, str) and KEBAB_CASE.match(name) for name in names),
+        "Every step needs an explicit kebab-case name, missing or invalid on: "
+        + ", ".join(step_type for (step_type, _), name in zip(steps, names)
+                    if not (isinstance(name, str) and KEBAB_CASE.match(name))),
+    )
+    duplicates = sorted({name for name in names if name and names.count(name) > 1})
+    report.add("step-names-unique", not duplicates, "Duplicated step names: " + ", ".join(duplicates))
+
+    check_declarative_http(steps, defaults, report)
+
+    duplicated = []
+    for (step_type, _), options in zip(steps, options_of):
+        namespace_defaults = defaults.get(step_type.partition(".")[0]) or {}
+        flat_defaults = {**namespace_defaults, **{k: v for value in namespace_defaults.values()
+                                                   if isinstance(value, dict) for k, v in value.items()}}
+        for option in CONNECTION_OPTIONS:
+            if option in options and (options[option] == flat_defaults.get(option)
+                                      or options[option] in namespace_defaults.values()):
+                duplicated.append(f"{options.get('name', step_type)}.{option}")
+    report.add(
+        "connection-declared-once",
+        not duplicated,
+        "These step-level connection settings repeat scenario.defaults: " + ", ".join(duplicated),
+    )
+
+    redundant = []
+    for options in options_of:
+        monitoring, reporting = options.get("monitoring"), options.get("report")
+        if isinstance(monitoring, dict) and monitoring and all(value is True for value in monitoring.values()):
+            redundant.append(f"{options.get('name')}.monitoring")
+        if isinstance(reporting, dict) and reporting.get("reportErrors") is True:
+            redundant.append(f"{options.get('name')}.report")
+    report.add(
+        "no-redundant-monitoring",
+        not redundant,
+        "Monitoring and error reporting are on by default; only opt-outs belong in the scenario: "
+        + ", ".join(redundant),
+    )
+
+    lines = text.splitlines()
+    uncommented = [
+        line.strip() for index, line in enumerate(lines)
+        if re.match(r"\s*(monitoring|report)\s*:.*false", line)
+        and not any("#" in previous for previous in lines[max(0, index - 3):index] + [line])
+    ]
+    report.add(
+        "opt-outs-are-commented",
+        not uncommented,
+        "Each monitoring or report opt-out needs a comment saying why: " + "; ".join(uncommented),
+    )
+
+    report.add(
+        "verification-present",
+        any(step_type in VERIFYING_STEPS or "shouldSatisfy" in options
+            for (step_type, _), options in zip(steps, options_of)),
+        "The scenario verifies nothing: add verify steps for the business checks.",
+    )
+
+    stages = ((scenario.get("profile") or {}).get("stages") or {}).get("stages") or []
+    if stages:
+        total = round(sum(float(stage.get("minionsPercentage", 0)) for stage in stages if isinstance(stage, dict)), 6)
+        report.add(
+            "stage-percentages-sum-to-100",
+            total == 100.0,
+            f"The stage percentages sum to {total}, QALIPSIS requires exactly 100.",
+        )
+
+    step_text = json.dumps([document.get("load"), document.get("background"), defaults])
+    hard_coded = [
+        url for url in re.findall(r"https?://[^\s\"'{}]+", step_text)
+        if not re.match(r"https?://(localhost|127\.0\.0\.1)", url)
+        and not any(host in url for host in XML_IDENTIFIER_HOSTS)
+    ]
+    report.add(
+        "no-hard-coded-endpoints",
+        not hard_coded,
+        "Endpoints must be declared in scenario.configuration, found: " + ", ".join(hard_coded),
+    )
+
+    configuration = scenario.get("configuration") or {}
+    exposed = [
+        key for key, declaration in configuration.items()
+        if is_secret_key(key) and not (isinstance(declaration, dict) and declaration.get("secret") is True)
+    ]
+    report.add(
+        "secrets-declared-secret",
+        not exposed,
+        "These properties look like secrets but are not declared { secret: true }: " + ", ".join(exposed),
+    )
+
+
+def check_declarative_http(steps: list, defaults: dict, report: Report) -> None:
+    """Every minion keeps one HTTP connection per server for its journey, and closes it."""
+    opened = {options.get("name"): options for step_type, options in steps
+              if step_type == "netty.http" and isinstance(options, dict)}
+    if not opened:
+        return
+    connection = (defaults.get("netty") or {}).get("httpConnection") or {}
+    report.add(
+        "http-connection-kept-alive",
+        all((options.get("connect") or connection).get("keepConnectionAlive") is True for options in opened.values()),
+        "Every netty.http step needs keepConnectionAlive: true, in scenario.defaults.netty.httpConnection "
+        "or in its own connect, so that the later requests reuse its connection.",
+    )
+    closed = {options.get("step") for step_type, options in steps
+              if step_type == "netty.closeHttp" and isinstance(options, dict)}
+    report.add(
+        "http-connections-closed",
+        set(opened) <= closed,
+        "netty.closeHttp is missing for: " + ", ".join(sorted(str(name) for name in set(opened) - closed)),
+    )
+    reopened = [name for name, options in opened.items() if "connect" not in options]
+    report.add(
+        "http-connection-reused",
+        len(reopened) <= 1,
+        "Only the first request to the default server is netty.http, the next ones are netty.httpWith; "
+        "these open a connection each: " + ", ".join(str(name) for name in reopened),
+    )
+
+
+def check_declarative_yml(documents: list[dict], yml_text: str, report: Report) -> None:
+    keys = flatten_yml(yml_text)
+    missing = []
+    for document in documents:
+        for key, declaration in ((document.get("scenario") or {}).get("configuration") or {}).items():
+            declaration = declaration if isinstance(declaration, dict) else {}
+            if declaration.get("secret") is True:
+                if f"qalipsis.secrets.{key}" not in keys and not any(k.startswith("qalipsis.secrets") and k.endswith(key) for k in keys):
+                    missing.append(f"qalipsis.secrets.{key}")
+            elif "default" not in declaration and key not in keys:
+                missing.append(key)
+    report.add(
+        "configuration-matches-yml",
+        not missing,
+        "Values required by the scenario but absent from qalipsis.yml: " + ", ".join(missing),
+    )
+    check_yml_campaign(yml_text, report)
+
+
 
 def check_expectations(clean: str, expected: list[str], forbidden: list[str], report: Report) -> None:
     """Per-eval assertions declared in evals.json that no generic rule can know (e.g. the documented status)."""
@@ -349,7 +572,7 @@ def check_expectations(clean: str, expected: list[str], forbidden: list[str], re
 
 def main(argv=None) -> None:
     parser = argparse.ArgumentParser(description="Run the acceptance checks on a generated scenario.")
-    parser.add_argument("scenario", help="generated .kt file")
+    parser.add_argument("scenario", help="generated scenario: .yaml, .yml, .json or .kt")
     parser.add_argument("--yml", help="generated qalipsis.yml")
     parser.add_argument("--expect", action="append", default=[], metavar="NAME=REGEX",
                         help="the scenario must match REGEX (repeatable); reported as check NAME")
@@ -365,14 +588,19 @@ def main(argv=None) -> None:
     code = scenario_path.read_text(encoding="utf-8", errors="replace")
 
     report = Report()
-    check_scenario(code, report)
-    check_expectations(strip_comments(code), args.expect, args.forbid, report)
+    declarative = scenario_path.suffix in DECLARATIVE_SUFFIXES
+    documents = check_declarative(scenario_path, report) if declarative else check_scenario(code, report)
+    check_expectations(strip_yaml_comments(code) if declarative else strip_comments(code), args.expect, args.forbid, report)
     if args.yml:
         yml_path = pathlib.Path(args.yml)
         if not yml_path.is_file():
             print(f"qalipsis.yml not found: {args.yml}", file=sys.stderr)
             raise SystemExit(2)
-        check_yml(code, yml_path.read_text(encoding="utf-8", errors="replace"), report)
+        yml_text = yml_path.read_text(encoding="utf-8", errors="replace")
+        if declarative:
+            check_declarative_yml(documents, yml_text, report)
+        else:
+            check_yml(code, yml_text, report)
 
     if args.json:
         json.dump(report.as_dict(), sys.stdout, indent=2)

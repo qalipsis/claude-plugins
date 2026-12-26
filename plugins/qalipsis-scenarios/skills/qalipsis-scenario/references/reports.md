@@ -1,4 +1,4 @@
-# Campaign report publication (0.18.f)
+# Campaign report publication (0.19.a)
 
 Reports describe the campaign as a whole: steps executed, successes, failures, published
 meters. They are independent from events/meters export, which feeds dashboards.

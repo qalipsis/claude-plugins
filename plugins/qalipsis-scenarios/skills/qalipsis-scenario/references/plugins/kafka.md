@@ -4,10 +4,69 @@ namespace: kafka()
 coordinate: io.qalipsis.plugin:qalipsis-plugin-kafka
 gradle: apacheKafka()
 steps: [consume, produce]
+declarative: [kafka.consume, kafka.produce]
 exports: [events, meters]
 ---
 
 # Apache Kafka plugin
+
+## Declarative scenario (YAML)
+
+Steps `kafka.consume` (singleton source, starts a chain) and `kafka.produce`, defaults under
+`scenario.defaults.kafka`; `python3 scripts/check_scenario.py --describe <type>` prints the options of each step.
+
+```yaml
+scenario:
+  configuration:
+    kafka.bootstrap: { default: "localhost:9092", description: Bootstrap servers of the Kafka cluster }
+    kafka.group: { default: qalipsis-orders, description: Consumer group }
+  defaults:
+    kafka:
+      bootstrap: "{{ config('kafka.bootstrap') }}"
+```
+
+```yaml
+load:
+  - kafka.consume:
+      name: consume-orders
+      topics: [ orders ]                 # or topicsPattern: "orders-.*"
+      groupId: "{{ config('kafka.group') }}"
+      offsetReset: EARLIEST
+      pollTimeout: 250ms
+      keyDeserializer: string            # string, bytes, int, long, ..., uuid, json
+      valueDeserializer: json
+      flatten: true
+  - verify:
+      - input.record.value.status == 'ACCEPTED'
+      - input.record.topic == 'orders'
+```
+
+```yaml
+  - kafka.produce:
+      name: produce-orders
+      clientName: qalipsis-producer
+      keySerializer: string
+      valueSerializer: json
+      forEach: input.orders              # one record per item; or a fixed list under `records`
+      as: order
+      record:
+        topic: orders
+        key: "{{ order.id }}"
+        value: "{{ order }}"
+        headers: { minion: "{{ context.minionId }}" }
+  - verify: input.metrics.recordsCount == 2 && input.metrics.valuesBytesSent > 0
+```
+
+- `kafka.consume` without `flatten` forwards one batch per poll: `input.records` and `input.meters`
+  (`recordsCount`, `keysBytesReceived`, `valuesBytesReceived`); with `flatten: true`, one `input.record`
+  per record, with `topic`, `partition`, `offset`, `receivedTimestamp`, `headers`, `key`, `value`.
+- Keys and values default to `bytes`: set `keyDeserializer` / `valueDeserializer` (and the serializers on
+  `kafka.produce`), `json` giving maps whose fields CEL reads directly.
+- `kafka.produce` forwards its input under `input.input` and its meters under `input.metrics` (not `meters`):
+  `recordsCount`, `keysBytesSent`, `valuesBytesSent`.
+- A consumer is a singleton: put it first in `load` or inside the `on.steps` of an `innerJoin`.
+
+The sections below describe the Kotlin DSL, used only when the scenario has to be written in Kotlin (see references/kotlin.md).
 
 ## Defaults block
 

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Turns a HAR capture into a QALIPSIS step graph.
+"""Turns a HAR capture into a declarative QALIPSIS scenario (YAML).
 
 Browsers capture everything: assets, analytics, retries, streaming. A load test wants the API
 calls that carry the journey, once each, with the values that flow between them. This script
@@ -8,7 +8,7 @@ about parsing.
 
 Usage:
     python3 har_to_steps.py capture.har [--host api.example.com] [--scenario-name checkout]
-                            [--package io.aeris.qalipsis.checkout] [--keep-assets]
+                            [--format yaml|json] [--keep-assets]
                             [--base-url-property http.base-url]
 """
 
@@ -23,7 +23,7 @@ from urllib.parse import urlsplit
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 
-from _stepgraph import (  # noqa: E402
+from _scenario import (  # noqa: E402
     SSE_MIME, add_property, base_url, clean_headers, drop, emit, fail, http_version, is_static,
     new_graph, request_kind, step_id, warn_unsupported_streaming,
 )
@@ -34,11 +34,12 @@ CORRELATION_KEY_HINTS = ("token", "id", "key", "session", "secret", "code", "non
 
 
 def parse_args(argv=None):
-    parser = argparse.ArgumentParser(description="Convert a HAR capture into a QALIPSIS step graph.")
+    parser = argparse.ArgumentParser(description="Convert a HAR capture into a declarative QALIPSIS scenario (YAML).")
     parser.add_argument("har", help="path to the .har file")
     parser.add_argument("--host", help="only keep requests to this host (default: the busiest API host)")
     parser.add_argument("--scenario-name", help="kebab-case scenario name (default: derived from the file name)")
-    parser.add_argument("--package", help="Kotlin package of the generated scenario")
+    parser.add_argument("--format", choices=("yaml", "json", "graph"), default="yaml",
+                        help="format of the scenario (default: yaml); graph prints the parsed journey")
     parser.add_argument("--base-url-property", default="http.base-url", help="property holding the base URL")
     parser.add_argument("--keep-assets", action="store_true", help="keep static assets instead of dropping them")
     return parser.parse_args(argv)
@@ -161,7 +162,7 @@ def correlate(steps: list[dict]) -> None:
 def build_graph(args) -> dict:
     entries = load_entries(args.har)
     name = args.scenario_name or pathlib.Path(args.har).stem
-    graph = new_graph(name, args.package, description=f"Journey derived from {pathlib.Path(args.har).name}")
+    graph = new_graph(name, description=f"Journey derived from {pathlib.Path(args.har).name}")
     host = args.host or busiest_api_host(entries)
     if not host:
         fail("No HTTP or HTTPS request found in the capture.")
@@ -236,8 +237,6 @@ def build_graph(args) -> dict:
 
         step = {
             "id": step_id(http_request["method"], http_request["path"], taken_ids),
-            "plugin": "httpApache",
-            "step": "http",
             "source": {"type": "har", "order": len(graph["steps"])},
             "request": http_request,
             "connectionOverride": None,
@@ -255,20 +254,18 @@ def build_graph(args) -> dict:
         graph, args.base_url_property, default=detected_base,
         description="Base URL of the system under test",
     )
-    graph["scenario"]["defaults"] = {
-        "httpApache": {
-            "url": placeholder,
-            "strategy": "WARMUP",
-            "shared": False,
-            "version": graph["steps"][0]["request"]["httpVersion"],
-        }
+    graph["scenario"]["connection"] = {
+        "url": placeholder,
+        "version": graph["steps"][0]["request"]["httpVersion"],
+        "keepConnectionAlive": True,
     }
     warn_unsupported_streaming(graph)
     return graph
 
 
 def main(argv=None) -> None:
-    emit(build_graph(parse_args(argv)))
+    args = parse_args(argv)
+    emit(build_graph(args), args.format)
 
 
 if __name__ == "__main__":

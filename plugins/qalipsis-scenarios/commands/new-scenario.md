@@ -1,5 +1,5 @@
 ---
-description: Build a new QALIPSIS load-test scenario (Kotlin + qalipsis.yml) from your intent, a HAR capture, cURL commands or an OpenAPI specification.
+description: Build a new QALIPSIS load-test scenario (declarative YAML + qalipsis.yml) from your intent, a HAR capture, cURL commands or an OpenAPI specification.
 argument-hint: [intent, or a path to a .har / .curl / openapi.yaml file]
 ---
 
@@ -16,7 +16,8 @@ answers, so the interview starts from what the user said rather than from scratc
 - A path to `openapi.(yaml|yml|json)` or a Swagger file → run `scripts/openapi_to_step.py --list`
   first and ask which operations the journey covers.
 - Anything else (a sentence describing the journey, or nothing at all) → start at the intent
-  phase: goal, system under test, technical stack, package, load profile.
+  phase: goal, system under test, technical stack, scenario name, load profile.
 
-Then produce the scenario file and `qalipsis.yml`, validate the scenario by compiling it, and
-report honestly what was validated and what still needs the user's input.
+Then produce the YAML scenario and `qalipsis.yml`, verify the scenario with `scripts/validate.sh`
+(the check without JVM, then QALIPSIS `--validate`), and report honestly what was verified and
+what still needs the user's input.

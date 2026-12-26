@@ -6,7 +6,7 @@ plugin, Kotest (used inside `verify {}`, so it is a main-source dependency) and 
 live as properties in the validation project's `gradle.properties`, so an upgrade is a property
 edit — or a `-P` flag — instead of a code change.
 
-The BOM additionally appears in the plugin manifest's version metadata (`1.0.0+bom0.18.f`), which
+The BOM additionally appears in the plugin manifest's version metadata (`2.0.0+bom0.19.a`), which
 is what a user sees before installing. Keeping the two in step is this module's job, and
 `tools/lint_plugin.py` fails the build when they drift.
 
@@ -97,7 +97,7 @@ def main() -> int:
     bom = manifest_bom()
     print(f"\nManifest version metadata: +bom{bom}" if bom else "\nManifest carries no BOM metadata")
     print("Override for a single run, without editing anything:")
-    print("  QALIPSIS_VERSION=0.18.g scripts/validate.sh MyScenario.kt")
+    print("  QALIPSIS_VERSION=0.19.b scripts/validate.sh MyScenario.kt")
     return 0
 
 

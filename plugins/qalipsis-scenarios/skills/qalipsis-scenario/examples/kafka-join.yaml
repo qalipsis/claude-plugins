@@ -1,0 +1,68 @@
+# Verifies that a device state pushed over HTTP reaches the Kafka topic device-state unchanged,
+# and that 95 % of the states arrive within 2 seconds.
+#
+# Prerequisites: the ingestion API at http.base-url, and a Kafka cluster at kafka.bootstrap
+# where the API publishes the states in JSON.
+# Exporters: none. Reports: live console + HTML (see qalipsis.yml).
+qalipsis: 1
+scenario:
+  name: device-state-propagation
+  description: Verifies that an HTTP push reaches Kafka unchanged
+  minionsCount: 200
+  profile:
+    stages:
+      stages:
+        - { minionsPercentage: 50, rampUp: 15s, total: 60s }
+        - { minionsPercentage: 50, rampUp: 15s, total: 60s }
+  configuration:
+    http.base-url: { default: "http://localhost:8080", description: Base URL of the ingestion API }
+    kafka.bootstrap: { default: "localhost:9092", description: Bootstrap servers of Kafka }
+    kafka.topic: { default: device-state, description: Topic of the device states }
+  defaults:
+    netty:
+      httpConnection: { url: "{{ config('http.base-url') }}", keepConnectionAlive: true }
+    kafka:
+      bootstrap: "{{ config('kafka.bootstrap') }}"
+load:
+  - returns:
+      name: generate-device-state
+      expression: >-
+        {"deviceId": context.minionId, "timestamp": nowMillis(), "batteryLevelPercentage": random(0, 100)}
+  - netty.http:
+      name: push-device-state
+      request:
+        method: POST
+        uri: /data
+        headers: { x-device-id: "{{ input.deviceId }}" }
+        body: "{{ input }}"
+  - verify:
+      name: verify-push-accepted
+      that: input.response.statusCode == 202
+  - netty.closeHttp: { name: close-push-device-state, step: push-device-state }
+  - map:
+      name: keep-device-state
+      expression: input.input
+  - innerJoin:
+      name: join-push-with-kafka
+      using: record.value.deviceId + ':' + toString(record.value.timestamp)
+      on:
+        steps:
+          - kafka.consume:
+              name: consume-device-state
+              topics: [ "{{ config('kafka.topic') }}" ]
+              groupId: qalipsis-device-state
+              pollTimeout: 250ms
+              offsetReset: EARLIEST
+              valueDeserializer: json
+              flatten: true
+      having: record.value.record.value.deviceId + ':' + toString(record.value.record.value.timestamp)
+      timeout: 10s
+  - filterNotNull: { name: keep-joined }
+  - timer:
+      name: time-to-kafka
+      value: toMillis(input.second.record.receivedTimestamp) - input.first.timestamp
+      shouldSatisfy:
+        - { statistic: percentile(95), isLessThan: 2s }
+  - verify:
+      name: verify-kafka-record
+      that: input.second.record.value == input.first

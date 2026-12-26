@@ -1,0 +1,43 @@
+# Sends TCP frames on a connection reused by the following requests of the minion.
+#
+# Prerequisites: a TCP echo server reachable at tcp.host:tcp.port.
+# Exporters: none. Reports: live console + HTML (see qalipsis.yml).
+qalipsis: 1
+scenario:
+  name: tcp-echo
+  description: Sends TCP frames on a reused connection
+  minionsCount: 200
+  profile:
+    stages:
+      stages:
+        - { minionsPercentage: 100, rampUp: 15s, total: 60s }
+  configuration:
+    tcp.host: { default: localhost, description: Host of the echo server }
+    tcp.port: { type: integer, default: 2701, description: Port of the echo server }
+  defaults:
+    netty:
+      tcpConnection:
+        host: "{{ config('tcp.host') }}"
+        port: "{{ config('tcp.port') }}"
+        noDelay: true
+        keepConnectionAlive: true
+load:
+  - returns:
+      name: generate-frame
+      expression: "'Hello from minion ' + context.minionId"
+  - netty.tcp:
+      name: open-connection
+      request: { text: "{{ input }}" }
+  - verify:
+      name: verify-connection
+      that: input.meters.timeToSuccessfulConnect < duration('1s')
+  # "Does send-on-reused-connection reuse the connection opened by open-connection?" — yes.
+  - netty.tcpWith:
+      name: send-on-reused-connection
+      step: open-connection
+      request: { base64: "{{ base64(input.response) }}" }
+      iterate: { times: 10, period: 100ms }
+  - verify:
+      name: verify-reused-request
+      that: input.meters.timeToLastByte < duration('500ms')
+  - netty.closeTcp: { name: close-open-connection, step: open-connection }

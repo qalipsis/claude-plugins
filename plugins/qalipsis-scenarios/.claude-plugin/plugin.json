@@ -1,7 +1,7 @@
 {
   "name": "qalipsis-scenarios",
-  "version": "1.0.0+bom0.18.f",
-  "description": "Create, extend and fix QALIPSIS load-test scenarios in Kotlin \u2014 from intent, HAR captures, cURL commands or OpenAPI specifications \u2014 and generate the matching qalipsis.yml.",
+  "version": "2.0.0+bom0.19.a",
+  "description": "Create, extend and fix QALIPSIS load-test scenarios as declarative YAML (Kotlin when YAML cannot express them) \u2014 from intent, HAR captures, cURL commands or OpenAPI specifications \u2014 and generate the matching qalipsis.yml.",
   "author": {
     "name": "AERIS IT Solutions GmbH",
     "email": "support@qalipsis.io",
@@ -14,6 +14,8 @@
     "qalipsis",
     "load-testing",
     "performance-testing",
+    "yaml",
+    "declarative",
     "kotlin",
     "har",
     "openapi",

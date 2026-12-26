@@ -15,8 +15,8 @@ sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[1] / "tools"))
 import lint_plugin  # noqa: E402
 
 GOOD_PROPERTIES = """\
-qalipsis.version=0.18.f
-qalipsis.gradle.plugin.version=0.1.6
+qalipsis.version=0.19.a
+qalipsis.gradle.plugin.version=0.1.8
 kotest.version=5.9.1
 jackson.version=2.17.2
 """
@@ -53,6 +53,7 @@ namespace: kafka()
 coordinate: io.qalipsis.plugin:qalipsis-plugin-kafka
 gradle: apacheKafka()
 steps: [consume, produce]
+declarative: [kafka.consume, kafka.produce]
 exports: [events, meters]
 ---
 
@@ -78,18 +79,23 @@ def repo(tmp_path):
         directory.mkdir(parents=True, exist_ok=True)
 
     (plugin / ".claude-plugin" / "plugin.json").write_text(json.dumps({
-        "name": "qalipsis-scenarios", "version": "1.0.0+bom0.18.f", "description": "d",
+        "name": "qalipsis-scenarios", "version": "2.0.0+bom0.19.a", "description": "d",
     }, indent=2))
     (tmp_path / ".claude-plugin" / "marketplace.json").write_text(json.dumps({
         "name": "qalipsis", "owner": {"name": "AERIS"},
         "plugins": [{"name": "qalipsis-scenarios", "source": "./plugins/qalipsis-scenarios",
-                     "version": "1.0.0+bom0.18.f"}],
+                     "version": "2.0.0+bom0.19.a"}],
     }, indent=2))
     (skill / "SKILL.md").write_text(GOOD_SKILL)
     (skill / "references" / "plugins" / "kafka.md").write_text(GOOD_REFERENCE)
     (skill / "scripts" / "har_to_steps.py").write_text("#!/usr/bin/env python3\nprint(1)\n")
+    (skill / "templates" / "scenario.yaml.tmpl").write_text("x")
     (skill / "templates" / "Scenario.kt.tmpl").write_text("x")
     (skill / "templates" / "qalipsis.yml.tmpl").write_text("x")
+    (skill / "references" / "scenario.schema.json").write_text(json.dumps({"$defs": {
+        "rootStep": {"properties": {"kafka.consume": {}}},
+        "nextStep": {"properties": {"kafka.produce": {}}},
+    }}))
     (validation / "gradle.properties").write_text(GOOD_PROPERTIES)
     (validation / "build.gradle.kts").write_text(GOOD_BUILD)
     (validation / "settings.gradle.kts").write_text(GOOD_SETTINGS)
@@ -177,7 +183,7 @@ def test_version_rule_flags_a_missing_property(repo):
 
 
 def test_version_rule_flags_a_bom_that_drifted_from_the_manifest(repo):
-    repo.validation_properties.write_text(GOOD_PROPERTIES.replace("0.18.f", "0.18.g"))
+    repo.validation_properties.write_text(GOOD_PROPERTIES.replace("0.19.a", "0.19.b"))
     assert any("differs" in problem for problem in lint_plugin.check_pinned_versions(repo))
 
 
@@ -214,3 +220,15 @@ def test_main_returns_one_and_names_the_failing_rule(repo, capsys):
     assert lint_plugin.main([str(repo.root)]) == 1
     output = capsys.readouterr().out
     assert "check_templates" in output and "Scenario.kt.tmpl" in output
+
+
+def test_detects_a_declarative_step_unknown_to_the_schema(repo):
+    reference = repo.references / "kafka.md"
+    reference.write_text(reference.read_text().replace("kafka.produce]", "kafka.publish]"))
+    problems = lint_plugin.check_declarative_steps(repo)
+    assert problems == ["kafka.md: declarative step 'kafka.publish' is not in the schema"]
+
+
+def test_detects_a_missing_scenario_schema(repo):
+    (repo.skill / "references" / "scenario.schema.json").unlink()
+    assert any("scenario.schema.json" in problem for problem in lint_plugin.check_declarative_steps(repo))

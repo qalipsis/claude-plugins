@@ -1,12 +1,13 @@
 """Behaviour of scripts/har_to_steps.py — the HAR capture parser."""
 
-from conftest import FIXTURES, run_graph, run_script
+import re
+
+from conftest import FIXTURES, run_graph, run_scenario, run_script
 
 
-def test_emits_a_valid_step_graph(validate):
-    graph = run_graph("har_to_steps.py", FIXTURES / "rest_crud.har")
+def test_emits_a_scenario_matching_the_schema(validate):
+    graph = run_scenario("har_to_steps.py", FIXTURES / "rest_crud.har")
     validate(graph)
-    assert graph["version"] == 1
 
 
 def test_keeps_one_step_per_api_call_in_capture_order():
@@ -44,14 +45,14 @@ def test_drops_websocket_and_sse_with_a_reason():
 def test_keeps_the_http_version_of_each_request():
     graph = run_graph("har_to_steps.py", FIXTURES / "spa_login.har")
     versions = {s["request"]["path"]: s["request"]["httpVersion"] for s in graph["steps"]}
-    assert versions["/api/login"] == "HTTP_2"
+    assert versions["/api/login"] == "HTTP_2_0"
 
 
 def test_parametrizes_the_base_url_as_a_property():
     graph = run_graph("har_to_steps.py", FIXTURES / "rest_crud.har")
     keys = {p["key"]: p for p in graph["properties"]}
     assert keys["http.base-url"]["default"] == "http://localhost:8080"
-    assert graph["scenario"]["defaults"]["httpApache"]["url"] == "${http.base-url}"
+    assert graph["scenario"]["connection"]["url"] == "${http.base-url}"
 
 
 def test_detects_a_token_flowing_from_a_response_into_later_requests():
@@ -89,16 +90,42 @@ def test_ignores_not_modified_responses_as_duplicates():
     assert len([s for s in graph["steps"] if s["request"]["path"] == "/v1/products"]) == 1
 
 
-def test_scenario_name_and_package_can_be_set():
+def test_scenario_name_can_be_set():
     graph = run_graph(
         "har_to_steps.py", FIXTURES / "rest_crud.har",
-        "--scenario-name", "items-crud", "--package", "io.aeris.qalipsis.items",
+        "--scenario-name", "items-crud",
     )
     assert graph["scenario"]["name"] == "items-crud"
-    assert graph["scenario"]["package"] == "io.aeris.qalipsis.items"
 
 
 def test_reports_a_readable_error_for_a_file_that_is_not_a_har():
     code, _, err = run_script("har_to_steps.py", FIXTURES / "rest_crud.har.missing")
     assert code != 0
     assert "har" in err.lower() or "not found" in err.lower()
+
+
+def test_the_scenario_reuses_the_connection_and_reads_the_token_of_an_earlier_response():
+    scenario = run_scenario("har_to_steps.py", FIXTURES / "spa_login.har")
+    assert "keepConnectionAlive: true" in scenario
+    assert scenario.count("- netty.http:") == 1
+    assert "- netty.httpWith:" in scenario
+    assert "- netty.closeHttp:" in scenario
+    assert "{{ input.response.body.access_token }}" in scenario or "input.input" in scenario
+    assert re.search(r"deserialize: \"?json\"?", scenario)
+
+
+def test_the_scenario_lists_the_dropped_requests_as_comments():
+    scenario = run_scenario("har_to_steps.py", FIXTURES / "spa_login.har")
+    comments = [line for line in scenario.splitlines() if line.startswith("#")]
+    assert any("coming soon" in line for line in comments)
+    assert any("Dropped" in line and "websocket" in line for line in comments)
+
+
+def test_the_json_format_prints_the_scenario_and_the_notes_apart():
+    import json
+
+    code, out, err = run_script("har_to_steps.py", FIXTURES / "spa_login.har", "--format", "json")
+    assert code == 0, err
+    scenario = json.loads(out)
+    assert scenario["qalipsis"] == 1 and scenario["load"]
+    assert "Dropped" in err

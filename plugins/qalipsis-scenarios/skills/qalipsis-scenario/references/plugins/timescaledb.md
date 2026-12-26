@@ -4,15 +4,18 @@ namespace: none
 coordinate: io.qalipsis.plugin:qalipsis-plugin-timescaledb
 gradle: timescaleDb()
 steps: []
+declarative: []
 exports: [events, meters]
 ---
 
 # TimescaleDB plugin — events and meters export only
 
+This plugin has no step, in declarative scenarios as in Kotlin: its export targets are configured in qalipsis.yml whatever the format of the scenario.
+
 This plugin has **no scenario steps**. It stores the campaign's events and meters in
 TimescaleDB (PostgreSQL) and serves them back to the GUI and REST API as time series. To read
 or write business data in PostgreSQL from a scenario, use the `sql` plugin
-(`plugins/sql.md`) with `Protocol.POSTGRESQL`.
+(`plugins/sql.md`) with `protocol: POSTGRESQL` (`Protocol.POSTGRESQL` in Kotlin).
 
 ## Exporting events and meters
 

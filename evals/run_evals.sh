@@ -57,7 +57,8 @@ fi
 
 [[ "${1:-}" == "--recheck" ]] || { mkdir -p "${RUN_DIR}"; echo "Eval run: ${RUN_DIR} (plugin: ${PLUGIN_DIR}, model: ${MODEL}, simulated user: ${USER_MODEL}, jobs: ${JOBS})"; }
 
-# Picks the Kotlin file the assistant produced or edited (a fixture only counts once modified).
+# Picks the scenario the assistant produced or edited — YAML, JSON or Kotlin, the declarative formats
+# first (a fixture only counts once modified).
 find_scenario() {
     local work="$1" candidate
     while IFS= read -r candidate; do
@@ -66,7 +67,11 @@ find_scenario() {
             continue
         fi
         echo "${candidate}"; return
-    done < <(find "${work}" -name '*.kt' -not -path '*/.simulated-user/*' -not -path '*/.validation/*' | sort)
+    done < <(find "${work}" \( -name '*.yaml' -o -name '*.yml' -o -name '*.json' -o -name '*.kt' \) \
+        -not -name 'qalipsis.y*ml' -not -name 'application.y*ml' -not -name 'package.json' \
+        -not -name 'drive.json' -not -name 'tool_calls.json' -not -name 'check_*.json' -not -name 'summary.json' -not -name 'budget.json' \
+        -not -path '*/.simulated-user/*' -not -path '*/.validation/*' -not -path '*/.claude/*' -not -path '*/streams/*' \
+        | awk '{ print (/\.kt$/ ? "1 " : "0 ") $0 }' | sort | cut -d' ' -f2-)
 }
 
 # Compiles the produced scenario and applies both checkers; usable on its own on a finished run.
@@ -92,9 +97,9 @@ check_one() {
                 >"${work}/validate.log" 2>&1
             echo "$?" >"${work}/validate.status"
         fi
-        grep -q "netty().tcp" "${scenario}" && uses_tcp="--uses-tcp"
+        grep -qE "netty\(\)\.tcp|netty\.tcp" "${scenario}" && uses_tcp="--uses-tcp"
     else
-        echo '{"passed": false, "checks": {"scenario-generated": {"passed": false, "detail": "no .kt file produced"}}}' \
+        echo '{"passed": false, "checks": {"scenario-generated": {"passed": false, "detail": "no scenario file produced"}}}' \
             >"${work}/check_output.json"
     fi
     python3 "${REPO}/evals/check_transcript.py" "${work}/transcript.txt" ${uses_tcp} \

@@ -22,7 +22,9 @@ dependencyResolutionManagement {
     repositories {
         mavenCentral()
         mavenLocal()
-        // Uncomment for a snapshot of QALIPSIS:
-        // maven("https://maven.qalipsis.com/repository/oss-snapshots/")
+        // A snapshot of QALIPSIS, such as QALIPSIS_VERSION=0.19.b-SNAPSHOT, is resolved from the snapshot repository.
+        if ((providers.gradleProperty("qalipsis.version").orNull ?: "").endsWith("-SNAPSHOT")) {
+            maven("https://maven.qalipsis.com/repository/oss-snapshots/")
+        }
     }
 }

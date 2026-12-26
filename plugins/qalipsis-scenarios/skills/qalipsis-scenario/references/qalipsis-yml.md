@@ -1,17 +1,18 @@
 # qalipsis.yml conventions
 
 `qalipsis.yml` sits in the working directory (or a `config/` subdirectory) and supplies the
-scenario's properties plus the campaign's logging, export and reporting configuration.
+values of the scenario's configuration and secrets, plus the campaign's logging, export and
+reporting configuration.
 
 ## Structure to generate
 
 ```yaml
-# 1. Scenario properties — one entry per @Property of the scenario
-http:
-  base-url: http://localhost:8080
+# 1. Scenario configuration — the properties without default, and the secrets
 oauth:
-  client-id: load-test
-  client-secret: ${OAUTH_CLIENT_SECRET}
+  client-id: ${OAUTH_CLIENT_ID}
+qalipsis:
+  secrets:
+    oauth.client-secret: ${OAUTH_CLIENT_SECRET}
 
 # 2. Logging
 logging:
@@ -57,12 +58,14 @@ key must not appear twice in the file — a duplicate silently overrides or fail
 
 ## Rules
 
-- **One entry per property.** Every `@Property` of the scenario appears here with the default
-  the user confirmed. A property whose value only exists in CI belongs here with the
-  environment-variable placeholder, not with a fake value.
-- **Secrets are placeholders.** Write `${OAUTH_CLIENT_SECRET}`, never the secret. An environment
-  variable overrides any value in this file, and `@Property` without `orElse` fails fast when
-  neither is set.
+- **The defaults live in the scenario.** A property declared with a `default` in
+  `scenario.configuration` needs no entry here; add one only when the user wants another value for
+  this campaign. Every property declared **without** default has an entry, with the
+  environment-variable placeholder when its value only exists in CI — never a fake value.
+- **Secrets are placeholders under `qalipsis.secrets`.** Every secret of the scenario appears as
+  `qalipsis.secrets.<key>: ${ENV_VAR}`, never with its value. A missing secret stops the loading
+  of the scenario. In a Kotlin scenario, a secret is a `@Property` without `orElse`, written as
+  `<key>: ${ENV_VAR}` instead.
 - **Nothing about exporting when no target was chosen.** No `events.export`, no `meters.export`,
   no `factory.tags`.
 - **`console-live` off for CI.** It is on by default and fails in a headless environment.
@@ -71,5 +74,6 @@ key must not appear twice in the file — a duplicate silently overrides or fail
 
 ## Precedence
 
-Command line (`-c key=value`) > environment variable > `qalipsis.yml` > `@Property(orElse)`.
+Command line (`-c key=value`) > environment variable > `qalipsis.yml` > the `default` declared in
+the scenario (`@Property(orElse)` in Kotlin).
 State this to the user when they ask how to override a value in CI.

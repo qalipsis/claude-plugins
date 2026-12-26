@@ -8,7 +8,7 @@ on:
   workflow_dispatch:
     inputs:
       bom:
-        description: "QALIPSIS BOM version to target, e.g. 0.18.g"
+        description: "QALIPSIS BOM version to target, e.g. 0.19.b"
         required: true
       docs_ref:
         description: "Git ref of the qalipsis/documentation repository to read"
@@ -35,6 +35,12 @@ jobs:
         continue-on-error: true
       - name: Bump the pinned BOM
         run: python tools/bump_bom.py "${{ inputs.bom }}"
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+      - name: Regenerate the JSON Schema of the scenarios
+        run: tools/refresh_schema.sh
       - name: Report the DSL surface that changed
         run: |
           python tools/extract_dsl_facts.py --sources .sync/documentation \
@@ -49,6 +55,8 @@ jobs:
             Automated step 1 of the upgrade pipeline.
 
             - pinned BOM bumped to `${{ inputs.bom }}`
+            - `references/scenario.schema.json` regenerated from that version: its diff shows
+              the steps and options that appeared, moved or disappeared
             - references **not** rewritten automatically: check the DSL facts report in `.sync/`
               and update `references/plugins/*.md` where a signature, a default or a
               configuration namespace moved

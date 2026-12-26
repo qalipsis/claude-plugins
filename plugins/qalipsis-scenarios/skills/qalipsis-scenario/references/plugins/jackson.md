@@ -4,6 +4,7 @@ namespace: jackson()
 coordinate: io.qalipsis.plugin:qalipsis-plugin-jackson
 gradle: jackson()
 steps: [csvToObject, csvToMap, csvToList, jsonToObject, jsonToMap, xmlToObject]
+declarative: [jackson.csvToMap, jackson.csvToList, jackson.jsonToMap]
 exports: []
 ---
 
@@ -14,6 +15,65 @@ gets realistic input data (user accounts, SKUs, device ids) instead of generated
 
 All steps are singleton sources: declare them at the scenario root and let the distribution
 mode decide how minions share the records.
+
+## Declarative scenario (YAML)
+
+Step types `jackson.csvToMap`, `jackson.csvToList` and `jackson.jsonToMap` (the steps to
+objects, `xmlToObject` and the (de)jsonize steps are Kotlin only); the plugin has no connection,
+so nothing goes under `scenario.defaults`. `python3 scripts/check_scenario.py --describe <type>`
+prints the options of each step. Read the location of the resource from the configuration.
+
+```yaml
+scenario:
+  configuration:
+    data.users-file: { default: data/users.csv, description: CSV file of the users (username;password;roles) }
+load:
+  - jackson.csvToMap:
+      name: read-users
+      file: "{{ config('data.users-file') }}"           # or classpath: users.csv, or url: https://...
+      columnSeparator: ;
+      header:
+        withHeader: true                                 # column names from the first line
+        columns:
+          - { name: username, type: string, trim: true }
+          - { name: password, type: string }
+          - { name: roles, type: string, array: true, listSeparator: "," }
+      singleton: { type: UNICAST }                       # each row goes to one minion
+  - verify:
+      name: user-row-complete
+      that:
+        - input.value.username != ''
+        - size(input.value.roles) > 0
+```
+
+```yaml
+scenario:
+  configuration:
+    data.products-url: { default: "https://data.example.com/products.json", description: URL of the JSON array of products }
+load:
+  - jackson.jsonToMap:
+      name: read-products
+      url: "{{ config('data.products-url') }}"
+      singleton: { type: LOOP }                          # all the items to all the minions, again and again
+  - verify:
+      name: product-has-sku
+      that: input.value.sku != null && input.ordinal >= 0
+```
+
+- Each step starts a chain and gives one record per row or item: the row in `input.value` (map
+  for `csvToMap`/`jsonToMap`, list for `csvToList`, read as `input.value[0]`) and its 0-based
+  position in `input.ordinal`.
+- Exactly one of `file`, `classpath` or `url`.
+- `singleton.type`: `SEQUENTIAL` (default: each execution of a minion reads the next row, nothing
+  after the end), `UNICAST`, `BROADCAST` or `LOOP`.
+- Without `type`, the columns are nullable strings; the non-nullable types refuse empty values,
+  `ignoreError`/`defaultValue` replace the values that cannot be converted. Name a column with
+  quotes in CEL when it has spaces: `input.value['first name']`.
+
+The sections below describe the Kotlin DSL, used only when the scenario has to be written in Kotlin (see references/kotlin.md).
+
+- QALIPSIS `--validate` (and `scripts/validate.sh`) reads the source: the file must exist and the URL
+  must answer when the scenario is verified.
 
 ## CSV into a data class
 

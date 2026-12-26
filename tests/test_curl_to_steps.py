@@ -1,10 +1,10 @@
 """Behaviour of scripts/curl_to_steps.py — the cURL command parser."""
 
-from conftest import FIXTURES, run_graph, run_script
+from conftest import FIXTURES, run_graph, run_scenario, run_script
 
 
-def test_emits_a_valid_step_graph(validate):
-    graph = run_graph("curl_to_steps.py", FIXTURES / "journey.curl")
+def test_emits_a_scenario_matching_the_schema(validate):
+    graph = run_scenario("curl_to_steps.py", FIXTURES / "journey.curl")
     validate(graph)
 
 
@@ -73,7 +73,7 @@ def test_maps_basic_auth_credentials_to_properties():
 def test_honours_the_http2_flag():
     graph = run_graph("curl_to_steps.py", FIXTURES / "journey.curl")
     versions = {s["request"]["path"]: s["request"]["httpVersion"] for s in graph["steps"]}
-    assert versions["/api/login"] == "HTTP_2"
+    assert versions["/api/login"] == "HTTP_2_0"
     assert versions["/api/profile"] == "HTTP_1_1"
 
 
@@ -87,10 +87,15 @@ def test_parametrizes_the_base_url():
     graph = run_graph("curl_to_steps.py", FIXTURES / "journey.curl")
     keys = {p["key"]: p for p in graph["properties"]}
     assert keys["http.base-url"]["default"] == "https://shop.example.com"
-    assert graph["scenario"]["defaults"]["httpApache"]["url"] == "${http.base-url}"
+    assert graph["scenario"]["connection"]["url"] == "${http.base-url}"
 
 
 def test_reports_an_error_when_the_input_has_no_curl_command():
     code, _, err = run_script("curl_to_steps.py", "-", stdin="wget https://example.com\n")
     assert code != 0
     assert "curl" in err.lower()
+
+
+def test_the_scenario_reads_basic_auth_credentials_from_the_configuration_and_the_secrets():
+    scenario = run_scenario("curl_to_steps.py", FIXTURES / "journey.curl")
+    assert "Basic {{ base64(config('" in scenario and "secret('" in scenario

@@ -33,7 +33,7 @@ round, is in `evals/reports/2026-10-19-round2-log.md`; the decisions that remain
 | `check_output.py` | Static checks on a generated scenario and its `qalipsis.yml`: Apache HTTP + WARMUP, no redundant monitoring, connection declared once, Kotest only, stage percentages, named steps, property ↔ yml parity, export and report sections, secret placeholders. |
 | `check_transcript.py` | Conversation checks: no HTTP reuse question, a TCP reuse question when TCP steps exist, exactly one monitoring opt-out question, confirmed property defaults, consent before any web search, at most four questions per turn. |
 | `drive_eval.py` | Drives one eval as a multi-turn conversation: the plugin interviews, a simulated user answers, until the scenario and `qalipsis.yml` exist or the turn budget is spent. |
-| `run_evals.sh` | Runs every eval through `drive_eval.py`, then applies both checkers and the compiler. |
+| `run_evals.sh` | Runs every eval through `drive_eval.py`, then applies both checkers and `scripts/validate.sh`. |
 | `run_triggers.py` | Trigger accuracy (AC-12): runs each query of `trigger-evals.json` several times with only this plugin loaded and counts `Skill` calls for `qalipsis-scenario`. `--description-file` evaluates a candidate description on a temporary copy. Run it with the model users run (`claude-opus-5`), never a cheaper one. |
 | `summarize_run.py` | Aggregates a run into `summary.json` and a pass rate per acceptance criterion. |
 
@@ -42,7 +42,7 @@ round, is in `evals/reports/2026-10-19-round2-log.md`; the decisions that remain
 The static checkers run anywhere, in CI included:
 
 ```bash
-python3 evals/check_output.py MyScenario.kt --yml qalipsis.yml
+python3 evals/check_output.py my-scenario.yaml --yml qalipsis.yml
 python3 evals/check_transcript.py transcript.txt --uses-tcp
 ```
 
@@ -56,7 +56,7 @@ evals/run_evals.sh 4 5 17                            # a subset while iterating
 ```
 
 Results land in `$EVAL_WORK_ROOT/<timestamp>/` (default `$TMPDIR/qalipsis-evals`), one directory per
-eval, with the transcript, the generated files, both check reports and the compiler log. The work
+eval, with the transcript, the generated files, both check reports and the validation log. The work
 root is deliberately outside the repository: the CLI reads the `CLAUDE.md` files of every parent
 directory, which would bias the model under test.
 
