@@ -1,13 +1,13 @@
 """Behaviour of scripts/openapi_to_step.py — the OpenAPI / Swagger parser."""
 
-from conftest import FIXTURES, run_graph, run_script
+from conftest import FIXTURES, run_graph, run_scenario, run_script
 
 SPEC = FIXTURES / "orders_openapi.yaml"
 SWAGGER = FIXTURES / "inventory_swagger2.json"
 
 
-def test_emits_a_valid_step_graph(validate):
-    graph = run_graph("openapi_to_step.py", SPEC, "--operation", "listOrders")
+def test_emits_a_scenario_matching_the_schema(validate):
+    graph = run_scenario("openapi_to_step.py", SPEC, "--operation", "listOrders")
     validate(graph)
 
 
@@ -39,7 +39,7 @@ def test_keeps_query_and_header_parameters():
 def test_turns_path_parameters_into_placeholders_and_properties():
     graph = run_graph("openapi_to_step.py", SPEC, "--operation", "getOrder")
     request = graph["steps"][0]["request"]
-    assert request["path"] == "/orders/{orderId}"
+    assert request["path"] == "/orders/${orders.order-id}"
     assert any(p["key"] == "orders.order-id" for p in graph["properties"])
 
 
@@ -51,8 +51,8 @@ def test_uses_the_documented_example_as_the_request_body():
 
 
 def test_synthesizes_a_body_from_the_schema_when_no_example_exists(validate):
+    validate(run_scenario("openapi_to_step.py", SWAGGER, "--operation", "addItem"))
     graph = run_graph("openapi_to_step.py", SWAGGER, "--operation", "addItem")
-    validate(graph)
     body = graph["steps"][0]["request"]["body"]
     assert '"name"' in body and '"price"' in body
 
@@ -128,3 +128,9 @@ def test_reports_an_error_for_a_file_that_is_not_a_specification():
     code, _, err = run_script("openapi_to_step.py", FIXTURES / "journey.curl", "--list")
     assert code != 0
     assert "openapi" in err.lower() or "swagger" in err.lower()
+
+
+def test_the_scenario_reads_path_parameters_from_the_configuration(validate):
+    scenario = run_scenario("openapi_to_step.py", SPEC, "--operation", "getOrder")
+    validate(scenario)
+    assert "/orders/{{ config('orders.order-id') }}" in scenario

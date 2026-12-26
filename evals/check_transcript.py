@@ -7,7 +7,7 @@ opt-out question, the confirmed property defaults, and consent before a web sear
 in the transcript, so they are checked here.
 
 Usage:
-    python3 check_transcript.py transcript.txt [--uses-tcp] [--scenario Scenario.kt] [--json]
+    python3 check_transcript.py transcript.txt [--uses-tcp] [--scenario scenario.yaml] [--json]
     cat transcript.txt | python3 check_transcript.py - --uses-tcp
 """
 
@@ -37,6 +37,8 @@ CONSENT_REQUEST = re.compile(
 )
 PROPERTY_ANNOTATION = re.compile(r"@Property\s*\(([^)]*)\)")
 PROPERTY_DEFAULT = re.compile(r'orElse\s*=\s*"([^"]*)"')
+# The default of a property in scenario.configuration of a declarative scenario, on one line.
+CONFIGURATION_DEFAULT = re.compile(r'^\s+[\w.-]+:\s*\{[^}\n]*\bdefault:\s*"?([^",}\n]+?)"?\s*[,}]', re.MULTILINE)
 ASSISTANT_TURN = re.compile(r"^\s*(Assistant|assistant)\s*:", re.MULTILINE)
 
 
@@ -106,12 +108,13 @@ def questions(text: str, with_context: bool = False) -> list[str]:
 
 
 def property_defaults(scenario: str) -> list[str]:
-    """The literal defaults of the scenario's @Property parameters; a secret has none."""
+    """The literal defaults of the scenario's properties (@Property in Kotlin, scenario.configuration
+    in YAML); a secret has none."""
     return [
         default
         for annotation in PROPERTY_ANNOTATION.findall(scenario)
         for default in PROPERTY_DEFAULT.findall(annotation)
-    ]
+    ] + [default.strip() for default in CONFIGURATION_DEFAULT.findall(scenario)]
 
 
 def normalise(value: str) -> str:
@@ -207,8 +210,8 @@ def count_questions(turn: str) -> int:
     return len(QUESTION_MARK.findall(turn[:starts[0]])) + sum(bool(QUESTION_MARK.search(item)) for item in items)
 
 
-TCP_STEP = re.compile(r"\.tcp(?:With)?\s*[({]")
-STEP_NAME = re.compile(r'\bname\s*=\s*"([a-z0-9]+(?:-[a-z0-9]+)*)"')
+TCP_STEP = re.compile(r"\.tcp(?:With)?\s*[({]|\bnetty\.tcp(?:With)?\s*:")
+STEP_NAME = re.compile(r'\bname\s*[=:]\s*"?([a-z0-9]+(?:-[a-z0-9]+)*)"?')
 
 
 def reuse_questions_per_step(asked: list[str], scenario: str) -> tuple[bool, str]:

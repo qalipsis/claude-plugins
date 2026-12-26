@@ -20,7 +20,7 @@ import sys
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 
-from _stepgraph import fail  # noqa: E402
+from _scenario import fail  # noqa: E402
 
 DEFAULT_REFERENCES = pathlib.Path(__file__).resolve().parent.parent / "references" / "plugins"
 LIST_PATTERN = re.compile(r"^(?P<key>plugin|exports|publishes):\s*(?P<value>.*)$")

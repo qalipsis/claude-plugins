@@ -1,22 +1,30 @@
-# Monitoring: events, meters and error reporting (0.18.f)
+# Monitoring: events, meters and error reporting (0.19.a)
 
 ## Nothing to generate by default
 
-Every plugin step specification in 0.18.f initialises its monitoring with
-`StepMonitoringConfiguration().all()` — events **and** meters are recorded, and
-`StepReportingSpecification.reportErrors` defaults to `true`. So a generated scenario contains
-no `monitoring { }` and no `report { }` block at all.
-
-The published documentation still says "by default, monitoring is disabled for each step". That
-sentence describes an older release; the 0.18.x sources enable both. Generating
-`monitoring { all() }` is therefore noise that hides the lines that matter.
+Every plugin step records its events **and** meters by default, and reports its errors
+(`reportErrors` defaults to `true`). So a generated scenario contains no `monitoring` and no
+`report` option at all: they would be noise hiding the lines that matter.
 
 ## Turning something off
 
 Only when the user explicitly asks, and only on the step concerned, with a comment saying why:
 
+```yaml
+- netty.httpWith:
+    name: poll-status
+    step: open-session
+    # Meters off: this polling step would flood the time-series database.
+    monitoring: { meters: false }
+    report: { reportErrors: false }
+    request: /status
+```
+
+`monitoring` accepts `events` and `meters`, `report` accepts `reportErrors` only; the core steps
+(`map`, `verify`, …) accept `report` but have no `monitoring`. In Kotlin:
+
 ```kotlin
-.httpApache().http {
+.netty().httpWith("open-session") {
     name = "poll-status"
     // Meters off: this polling step would flood the time-series database.
     monitoring { meters = false }

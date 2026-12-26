@@ -1,0 +1,83 @@
+# Fetches an OAuth2 token, lists the cart and creates an order.
+#
+# Prerequisites: the shop API at http.base-url and its authorization server at oauth.token-url;
+# the secret oauth.client-secret, provided as qalipsis.secrets.oauth.client-secret.
+# Exporters: none. Reports: live console + HTML (see qalipsis.yml).
+qalipsis: 1
+scenario:
+  name: checkout-journey
+  description: Fetches an OAuth2 token, lists the cart and creates an order
+  minionsCount: 200
+  profile:
+    stages:
+      stages:
+        - { minionsPercentage: 50, rampUp: 15s, total: 60s }
+        - { minionsPercentage: 50, rampUp: 15s, total: 60s }
+  configuration:
+    http.base-url: { default: "http://localhost:8080", description: Base URL of the shop API }
+    oauth.token-url: { default: "http://localhost:8081", description: Base URL of the authorization server }
+    oauth.client-id: { default: load-test, description: OAuth2 client id }
+    oauth.client-secret: { secret: true, description: OAuth2 client secret }
+    orders.sku: { default: A-1, description: Product to order }
+  defaults:
+    netty:
+      httpConnection: { url: "{{ config('http.base-url') }}", version: HTTP_1_1, keepConnectionAlive: true }
+load:
+  # The authorization server is another host: the step opens its own connection.
+  - netty.http:
+      name: fetch-token
+      connect: { url: "{{ config('oauth.token-url') }}", keepConnectionAlive: true }
+      request:
+        kind: form
+        method: POST
+        uri: /oauth/token
+        fields:
+          grant_type: client_credentials
+          client_id: "{{ config('oauth.client-id') }}"
+          client_secret: "{{ secret('oauth.client-secret') }}"
+          scope: orders.write
+      deserialize: json
+  - verify:
+      name: verify-token
+      that: input.response.statusCode == 200
+  - netty.closeHttp: { name: close-fetch-token, step: fetch-token }
+  - map:
+      name: extract-access-token
+      expression: input.response.body.access_token
+
+  - netty.http:
+      name: list-cart
+      request:
+        uri: /api/cart
+        headers: { authorization: "Bearer {{ input }}" }
+        parameters: { page: "1" }
+  - timer:
+      name: time-to-last-byte-cart
+      value: input.meters.timeToLastByte
+      shouldSatisfy:
+        - { statistic: percentile(95), isLessThan: 300ms }
+  - verify:
+      name: verify-cart
+      that:
+        - input.response.statusCode == 200
+        - input.response.body.contains('"items"')
+        - input.meters.timeToLastByte < duration('1s')
+  # The HTTP step forwards its input: the token flows on without parsing the response again.
+  - map:
+      name: keep-token
+      expression: input.input
+
+  - netty.httpWith:
+      name: create-order
+      step: list-cart
+      request:
+        method: POST
+        uri: /api/orders
+        headers:
+          authorization: "Bearer {{ input }}"
+          x-minion-id: "{{ context.minionId }}"
+        body: { sku: "{{ config('orders.sku') }}", quantity: 2 }
+  - verify:
+      name: verify-order-created
+      that: input.response.statusCode == 201
+  - netty.closeHttp: { name: close-list-cart, step: list-cart }

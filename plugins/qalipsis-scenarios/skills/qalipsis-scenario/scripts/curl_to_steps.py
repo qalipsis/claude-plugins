@@ -1,12 +1,12 @@
 #!/usr/bin/env python3
-"""Turns one or more cURL commands into a QALIPSIS step graph.
+"""Turns one or more cURL commands into a declarative QALIPSIS scenario (YAML).
 
 Users paste what the browser's "Copy as cURL" gave them, or the commands they already use to
 exercise an API. Parsing them with the shell's own tokenizer avoids the guesswork of reading
 quoted bodies by eye.
 
 Usage:
-    python3 curl_to_steps.py journey.curl [--scenario-name checkout] [--package io.aeris.qalipsis.checkout]
+    python3 curl_to_steps.py journey.curl [--scenario-name checkout] [--format yaml|json]
     pbpaste | python3 curl_to_steps.py -
 """
 
@@ -20,7 +20,7 @@ from urllib.parse import parse_qsl, urlsplit
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 
-from _stepgraph import (  # noqa: E402
+from _scenario import (  # noqa: E402
     FORM_MIME, SSE_MIME, add_property, base_url, clean_headers, drop, emit, fail, http_version,
     new_graph, step_id, warn_unsupported_streaming,
 )
@@ -39,10 +39,11 @@ IGNORED_VALUE_OPTIONS = {
 
 
 def parse_args(argv=None):
-    parser = argparse.ArgumentParser(description="Convert cURL commands into a QALIPSIS step graph.")
+    parser = argparse.ArgumentParser(description="Convert cURL commands into a declarative QALIPSIS scenario (YAML).")
     parser.add_argument("source", help="file holding the cURL commands, or - to read stdin")
     parser.add_argument("--scenario-name", help="kebab-case scenario name")
-    parser.add_argument("--package", help="Kotlin package of the generated scenario")
+    parser.add_argument("--format", choices=("yaml", "json", "graph"), default="yaml",
+                        help="format of the scenario (default: yaml); graph prints the parsed journey")
     parser.add_argument("--base-url-property", default="http.base-url", help="property holding the base URL")
     return parser.parse_args(argv)
 
@@ -82,7 +83,7 @@ def split_commands(text: str) -> list[list[str]]:
 
 
 class CurlCommand:
-    """One parsed cURL command, in the terms the step graph uses."""
+    """One parsed cURL command, in the terms of the journey model."""
 
     def __init__(self, tokens: list[str]):
         self.url: str | None = None
@@ -210,7 +211,7 @@ def build_request(command: CurlCommand, parts) -> dict:
 def build_graph(args) -> dict:
     commands = [CurlCommand(tokens) for tokens in split_commands(read_source(args.source))]
     name = args.scenario_name or (pathlib.Path(args.source).stem if args.source != "-" else "curl-journey")
-    graph = new_graph(name, args.package, description="Journey derived from cURL commands")
+    graph = new_graph(name, description="Journey derived from cURL commands")
     taken_ids: set[str] = set()
     detected_base: str | None = None
 
@@ -238,8 +239,6 @@ def build_graph(args) -> dict:
                 )
         graph["steps"].append({
             "id": step_id(request["method"], request["path"], taken_ids),
-            "plugin": "httpApache",
-            "step": "http",
             "source": {"type": "curl", "order": len(graph["steps"])},
             "request": request,
             "connectionOverride": None,
@@ -254,20 +253,18 @@ def build_graph(args) -> dict:
         graph, args.base_url_property, default=detected_base,
         description="Base URL of the system under test",
     )
-    graph["scenario"]["defaults"] = {
-        "httpApache": {
-            "url": placeholder,
-            "strategy": "WARMUP",
-            "shared": False,
-            "version": graph["steps"][0]["request"]["httpVersion"],
-        }
+    graph["scenario"]["connection"] = {
+        "url": placeholder,
+        "version": graph["steps"][0]["request"]["httpVersion"],
+        "keepConnectionAlive": True,
     }
     warn_unsupported_streaming(graph)
     return graph
 
 
 def main(argv=None) -> None:
-    emit(build_graph(parse_args(argv)))
+    args = parse_args(argv)
+    emit(build_graph(args), args.format)
 
 
 if __name__ == "__main__":

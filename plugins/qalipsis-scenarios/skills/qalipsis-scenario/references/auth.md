@@ -1,62 +1,64 @@
 # Authentication in generated scenarios
 
 QALIPSIS has no dedicated auth step. Authentication is expressed with ordinary HTTP steps,
-which keeps the token lifecycle visible in the scenario and the credentials in properties.
+which keeps the token lifecycle visible in the scenario and the credentials in the configuration.
+The examples are YAML; in Kotlin, the same requests use `withBasicAuth`, `addHeader` and a form
+request (see `references/kotlin.md`).
 
 ## Basic auth
 
-```kotlin
-request { _, _ ->
-    simple(HttpMethod.GET, "/api/orders").withBasicAuth(apiUser, apiPassword)
-}
+```yaml
+headers:
+  authorization: "Basic {{ base64(config('http.username') + ':' + secret('http.password')) }}"
 ```
 
-`withBasicAuth` encodes the header itself. `apiUser`/`apiPassword` are `@Property` parameters;
-the password has no default.
+`http.username` is a property with a default, `http.password` a secret.
 
 ## API key or bearer token known up front
 
-```kotlin
-request { _, _ ->
-    simple(HttpMethod.GET, "/api/orders").addHeader("X-Api-Key", apiKey)
-}
+```yaml
+headers:
+  x-api-key: "{{ secret('orders.api-key') }}"
+  authorization: "Bearer {{ secret('orders.bearer-token') }}"
 ```
 
 ## OAuth2 — client credentials
 
-A form request fetches the token, a `map` extracts it, and the following steps inject it. The
-token step runs per minion; if the user wants a single token shared by every minion, declare it
-on a non-injected branch and `shelve`/`unshelve` the value instead.
+A form request to the authorization server fetches the token, with its own connection, and the
+following requests read it from the response. The token step runs once per minion journey; if
+the user wants a single token shared by every minion, fetch it in `background` and `shelve` it
+instead.
 
-```kotlin
-.start()
-.returns { Unit }
-.httpApache().http {
-    name = "fetch-token"
-    connect { url(authServerUrl) }                  // only if the auth server differs from the API
-    request { _, _ ->
-        form(HttpMethod.POST, "/oauth/token")
-            .addFormField("grant_type", "client_credentials")
-            .addFormField("client_id", oauthClientId)
-            .addFormField("client_secret", oauthClientSecret)
-            .addFormField("scope", oauthScope)
-    }
-}
-.verify { result -> result.response?.code shouldBe 200 }
-.configure { name = "verify-token-request" }
-.map { result ->
-    objectMapper.readTree(result.response?.body).get("access_token").asText()
-}
-.configure { name = "extract-access-token" }
-.httpApache().http {
-    name = "list-orders"
-    request { _, token ->
-        simple(HttpMethod.GET, "/api/orders").addHeader("Authorization", "Bearer $token")
-    }
-}
+```yaml
+load:
+  - netty.http:
+      name: fetch-token
+      connect: { url: "{{ config('oauth.token-url') }}", keepConnectionAlive: true }
+      request:
+        kind: form
+        method: POST
+        uri: /oauth/token
+        fields:
+          grant_type: client_credentials
+          client_id: "{{ config('oauth.client-id') }}"
+          client_secret: "{{ secret('oauth.client-secret') }}"
+          scope: "{{ config('oauth.scope') }}"
+      deserialize: json
+  - verify: { name: token-granted, that: input.response.statusCode == 200 }
+  - netty.http:
+      name: create-order
+      request:
+        method: POST
+        uri: /orders
+        headers: { authorization: "Bearer {{ input.response.body.access_token }}" }
+        body: { sku: A-1, quantity: 2 }
+  - verify: { name: order-created, that: input.response.statusCode == 201 }
+  - netty.closeHttp: { name: close-fetch-token, step: fetch-token }
+  - netty.closeHttp: { name: close-create-order, step: create-order }
 ```
 
-## OAuth2 — password and refresh token grants
+A later request reads the token through one more `.input` per HTTP step in between
+(`input.input.response.body.access_token`), or from a `shelve`d value.
 
 Same shape, different form fields:
 
@@ -65,25 +67,27 @@ Same shape, different form fields:
 | `password` | `grant_type=password`, `username`, `password`, `client_id`, `client_secret`, `scope` |
 | `refresh_token` | `grant_type=refresh_token`, `refresh_token`, `client_id`, `client_secret` |
 
-A refresh flow that must run only when the token expires belongs in a side branch with
-`pace`/`delay`, not in the load-injected branch — re-fetching a token on every iteration
-measures the auth server instead of the system under test. Say so when the user asks for it.
+A refresh flow that must run only when the token expires belongs in `background`, not in the
+load chain — re-fetching a token on every iteration measures the auth server instead of the
+system under test. Say so when the user asks for it.
 
 ## Properties and secrets
 
-```kotlin
-@Property(name = "oauth.client-id") clientId: String,              // required
-@Property(name = "oauth.client-secret") clientSecret: String,      // required, secret
-@Property(name = "oauth.scope", orElse = "inventory.read") scope: String,
+```yaml
+configuration:
+  oauth.token-url: { default: "https://auth.example.com", description: Authorization server }
+  oauth.client-id: { description: OAuth2 client id }          # required, no default
+  oauth.client-secret: { secret: true }                       # required, secret
+  oauth.scope: { default: inventory.read }
 ```
 
-Secrets get no `orElse`, so a missing value fails at startup. In `qalipsis.yml`, reference the
-environment variable instead of the value:
+A secret never has a default, so a missing value fails at startup. In `qalipsis.yml`, it is
+provided under `qalipsis.secrets` from an environment variable, never as a value:
 
 ```yaml
-oauth:
-  client-id: load-test
-  client-secret: ${OAUTH_CLIENT_SECRET}
+qalipsis:
+  secrets:
+    oauth.client-secret: ${OAUTH_CLIENT_SECRET}
 ```
 
 Never write a real credential into either file — the scenario is committed to the user's
@@ -91,12 +95,6 @@ repository.
 
 ## Tokens from the response body
 
-The HTTP step returns the body as `String` by default. Either parse it with Jackson as above, or
-let the step deserialize it:
-
-```kotlin
-.httpApache().http { … }.deserialize(TokenResponse::class)
-```
-
-`deserialize` picks the deserializer from the response content type (JSON and XML out of the
-box), and the step's output becomes `HttpResult<INPUT, TokenResponse>`.
+The HTTP steps return the body as a text by default. Set `deserialize: json` on the step to read
+its fields (`input.response.body.access_token`), or parse the text with
+`fromJson(input.response.body).access_token`.

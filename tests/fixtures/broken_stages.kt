@@ -7,11 +7,11 @@ import io.qalipsis.api.executionprofile.stages
 import io.qalipsis.api.scenario.scenario
 import io.qalipsis.api.steps.returns
 import io.qalipsis.api.steps.verify
-import io.qalipsis.plugins.http.ConnectionStrategyType
-import io.qalipsis.plugins.http.configuration.defaults
-import io.qalipsis.plugins.http.http
-import io.qalipsis.plugins.http.httpApache
-import io.qalipsis.plugins.http.request.HttpMethod
+import io.netty.handler.codec.http.HttpMethod
+import io.qalipsis.plugins.netty.configuration.defaults
+import io.qalipsis.plugins.netty.http.spec.closeHttp
+import io.qalipsis.plugins.netty.http.spec.http
+import io.qalipsis.plugins.netty.netty
 import java.time.Duration
 
 /** Health probe written for QALIPSIS 0.17: stages were declared with absolute minion counts. */
@@ -29,24 +29,22 @@ class HealthProbeScenario {
                     stage(minionsCount = 100, rampUpDuration = Duration.ofSeconds(15), totalDuration = Duration.ofSeconds(60))
                 }
             }
-            httpApache().defaults {
-                connect {
+            netty().defaults {
+                httpConnection {
                     url(baseUrl)
-                    connectionStrategy {
-                        strategyType = ConnectionStrategyType.WARMUP
-                        shared = false
-                    }
+                    keepConnectionAlive = true
                 }
             }
         }
             .start()
             .returns { Unit }
             .configure { name = "start-probe" }
-            .httpApache().http {
+            .netty().http {
                 name = "get-health"
                 request { _, _ -> simple(HttpMethod.GET, "/health") }
             }
-            .verify { result -> result.response?.code shouldBe 200 }
+            .verify { result -> result.response?.statusCode shouldBe 200 }
             .configure { name = "verify-health" }
+            .netty().closeHttp("get-health")
     }
 }

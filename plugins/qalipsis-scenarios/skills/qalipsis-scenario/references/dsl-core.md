@@ -1,6 +1,8 @@
-# QALIPSIS core DSL (0.18.f)
+# QALIPSIS core DSL in Kotlin (0.19.a)
 
-Everything here is verified against the QALIPSIS 0.18.x sources, not only the published docs.
+Kotlin is the fallback format of the skill: read `references/kotlin.md` first.
+
+Everything here is verified against the QALIPSIS sources, not only the published docs.
 Where the two disagree, the sources win and the difference is called out.
 
 ## Contents
@@ -31,7 +33,7 @@ class CheckoutScenario {
         scenario {
             minionsCount = 200
             profile { stages { /* … */ } }
-            httpApache().defaults { connect { url(baseUrl) } }
+            netty().defaults { httpConnection { url(baseUrl); keepConnectionAlive = true } }
         }
             .start()
             .returns { ctx -> "payload for ${ctx.minionId}" }
@@ -112,11 +114,8 @@ connection settings:
 
 ```kotlin
 scenario {
-    httpApache().defaults {
-        connect {
-            url(baseUrl)
-            connectionStrategy { strategyType = ConnectionStrategyType.WARMUP; shared = false }
-        }
+    netty().defaults {
+        httpConnection { url(baseUrl); keepConnectionAlive = true }
     }
     kafka().defaults { bootstrap(kafkaBootstrap) }
     sql().defaults {
@@ -265,6 +264,6 @@ import java.time.Duration
 ```
 
 Plugin namespaces, steps and `defaults` each need their own import, for example
-`io.qalipsis.plugins.http.httpApache`, `io.qalipsis.plugins.http.http` and
-`io.qalipsis.plugins.http.configuration.defaults`. Kotlin cannot find these by inference — a
+`io.qalipsis.plugins.netty.netty`, `io.qalipsis.plugins.netty.http.http` and
+`io.qalipsis.plugins.netty.configuration.defaults`. Kotlin cannot find these by inference — a
 missing `configuration.defaults` import is the most common compilation failure.

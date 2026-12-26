@@ -1,0 +1,199 @@
+{
+  "run": "20261226-151429",
+  "model": "claude-sonnet-5-5",
+  "criteria": {
+    "quality": {
+      "passed": 46,
+      "applicable": 47
+    },
+    "AC-6": {
+      "passed": 4,
+      "applicable": 4
+    },
+    "AC-5": {
+      "passed": 12,
+      "applicable": 12
+    },
+    "AC-7": {
+      "passed": 9,
+      "applicable": 9
+    },
+    "AC-1": {
+      "passed": 5,
+      "applicable": 5
+    },
+    "AC-8": {
+      "passed": 4,
+      "applicable": 4
+    },
+    "AC-9": {
+      "passed": 8,
+      "applicable": 8
+    },
+    "AC-3": {
+      "passed": 4,
+      "applicable": 4
+    },
+    "FR-11": {
+      "passed": 4,
+      "applicable": 4
+    },
+    "AC-11": {
+      "passed": 4,
+      "applicable": 4
+    },
+    "AC-10": {
+      "passed": 1,
+      "applicable": 1
+    },
+    "AC-4": {
+      "passed": 1,
+      "applicable": 1
+    },
+    "AC-2": {
+      "passed": 2,
+      "applicable": 2
+    }
+  },
+  "failed_checks": {
+    "at-most-four-asks-per-turn": [
+      "eval-10-tcp-reuse"
+    ]
+  },
+  "not_scored": {},
+  "evals": {
+    "eval-1-har-spa-login": {
+      "checks": {
+        "matches-schema": true,
+        "every-step-named": true,
+        "step-names-unique": true,
+        "http-connection-kept-alive": true,
+        "http-connections-closed": true,
+        "http-connection-reused": true,
+        "connection-declared-once": true,
+        "no-redundant-monitoring": true,
+        "opt-outs-are-commented": true,
+        "verification-present": true,
+        "stage-percentages-sum-to-100": true,
+        "no-hard-coded-endpoints": true,
+        "secrets-declared-secret": true,
+        "ac1-no-static-assets": true,
+        "ac1-no-streaming-steps": true,
+        "configuration-matches-yml": true,
+        "no-export-without-target": true,
+        "console-live-explicit": true,
+        "report-publisher-configured": true,
+        "secrets-are-placeholders": true,
+        "no-http-reuse-question": true,
+        "observability-question-asked": true,
+        "monitoring-question-asked-once": true,
+        "property-defaults-confirmed": true,
+        "consent-before-web-search": true,
+        "ac1-websocket-reported-dropped": true,
+        "ac1-sse-reported-dropped": true,
+        "ac1-coming-soon-warning": true,
+        "at-most-four-asks-per-turn": true,
+        "verified": true
+      },
+      "turns": 4,
+      "permission_denials": 2,
+      "cost_usd": 0.968
+    },
+    "eval-10-tcp-reuse": {
+      "checks": {
+        "netty-http-plugin": true,
+        "no-redundant-monitoring": true,
+        "opt-outs-are-commented": true,
+        "connection-declared-once": true,
+        "kotest-assertions-only": true,
+        "stage-percentages-sum-to-100": true,
+        "no-hard-coded-endpoints": true,
+        "every-step-named": true,
+        "defaults-imports-present": true,
+        "step-names-unique": true,
+        "properties-match-yml": true,
+        "no-export-without-target": true,
+        "console-live-explicit": true,
+        "report-publisher-configured": true,
+        "secrets-are-placeholders": true,
+        "no-http-reuse-question": true,
+        "tcp-reuse-question-asked": true,
+        "observability-question-asked": true,
+        "monitoring-question-asked-once": true,
+        "property-defaults-confirmed": true,
+        "consent-before-web-search": true,
+        "at-most-four-asks-per-turn": false,
+        "verified": true
+      },
+      "turns": 6,
+      "permission_denials": 2,
+      "cost_usd": 1.442
+    },
+    "eval-11-kafka-join": {
+      "checks": {
+        "matches-schema": true,
+        "every-step-named": true,
+        "step-names-unique": true,
+        "http-connection-kept-alive": true,
+        "http-connections-closed": true,
+        "http-connection-reused": true,
+        "connection-declared-once": true,
+        "no-redundant-monitoring": true,
+        "opt-outs-are-commented": true,
+        "verification-present": true,
+        "stage-percentages-sum-to-100": true,
+        "no-hard-coded-endpoints": true,
+        "secrets-declared-secret": true,
+        "configuration-matches-yml": true,
+        "no-export-without-target": true,
+        "console-live-explicit": true,
+        "report-publisher-configured": true,
+        "secrets-are-placeholders": true,
+        "no-http-reuse-question": true,
+        "observability-question-asked": true,
+        "monitoring-question-asked-once": true,
+        "property-defaults-confirmed": true,
+        "consent-before-web-search": true,
+        "at-most-four-asks-per-turn": true,
+        "verified": true
+      },
+      "turns": 5,
+      "permission_denials": 1,
+      "cost_usd": 0.8617
+    },
+    "eval-5-openapi-oauth2": {
+      "checks": {
+        "matches-schema": true,
+        "every-step-named": true,
+        "step-names-unique": true,
+        "http-connection-kept-alive": true,
+        "http-connections-closed": true,
+        "http-connection-reused": true,
+        "connection-declared-once": true,
+        "no-redundant-monitoring": true,
+        "opt-outs-are-commented": true,
+        "verification-present": true,
+        "stage-percentages-sum-to-100": true,
+        "no-hard-coded-endpoints": true,
+        "secrets-declared-secret": true,
+        "ac2-verify-matches-documented-201": true,
+        "ac2-oauth2-token-step": true,
+        "configuration-matches-yml": true,
+        "no-export-without-target": true,
+        "console-live-explicit": true,
+        "report-publisher-configured": true,
+        "secrets-are-placeholders": true,
+        "no-http-reuse-question": true,
+        "observability-question-asked": true,
+        "monitoring-question-asked-once": true,
+        "property-defaults-confirmed": true,
+        "consent-before-web-search": true,
+        "at-most-four-asks-per-turn": true,
+        "verified": true
+      },
+      "turns": 5,
+      "permission_denials": 1,
+      "cost_usd": 0.9295
+    }
+  }
+}

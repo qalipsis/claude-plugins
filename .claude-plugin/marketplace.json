@@ -12,13 +12,14 @@
     {
       "name": "qalipsis-scenarios",
       "source": "./plugins/qalipsis-scenarios",
-      "description": "Build and maintain QALIPSIS load-test scenarios in Kotlin from your intent, a HAR capture, cURL commands or an OpenAPI specification, and generate the matching qalipsis.yml.",
-      "version": "1.0.0+bom0.18.f",
+      "description": "Build and maintain QALIPSIS load-test scenarios in declarative YAML from your intent, a HAR capture, cURL commands or an OpenAPI specification, and generate the matching qalipsis.yml.",
+      "version": "2.0.0+bom0.19.a",
       "category": "testing",
       "keywords": [
         "qalipsis",
         "load-testing",
         "performance",
+        "yaml",
         "kotlin",
         "har",
         "openapi"

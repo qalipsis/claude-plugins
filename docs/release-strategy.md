@@ -8,7 +8,7 @@
 
 ## 1. Principles
 
-1. **The plugin follows QALIPSIS.** Every plugin release targets exactly one QALIPSIS BOM version, and generated scenarios must compile against it.
+1. **The plugin follows QALIPSIS.** Every plugin release targets exactly one QALIPSIS BOM version, and generated scenarios must load with it (`--validate`).
 2. **Upgrades are deliberate.** QALIPSIS upgrades are triggered manually by the team. Tooling prepares the upgrade, evals decide whether it is good enough, and a human approves each release.
 3. **Single source of truth.** Reference files are generated from the QALIPSIS `.adoc` documentation and examples, never edited by hand in two places.
 4. **Users can stay behind.** Users pinned to an older QALIPSIS version keep a working plugin version.
@@ -25,7 +25,7 @@ Both channels are built from one source repository. There is a single edition (O
 ## 3. Versioning
 
 ### 3.1 Scheme
-`MAJOR.MINOR.PATCH+bom<QALIPSIS BOM version>`, for example `1.0.0+bom0.18.f`.
+`MAJOR.MINOR.PATCH+bom<QALIPSIS BOM version>`, for example `2.0.0+bom0.19.a`.
 
 The build metadata states which BOM the plugin was validated against, so the compatibility is visible from the version string alone.
 
@@ -43,7 +43,8 @@ If the marketplace tooling turns out to strip or reject build metadata, the fall
 
 | Plugin | QALIPSIS BOM | Status |
 |---|---|---|
-| 1.x | 0.18.f | current |
+| 2.x | 0.19.a | current |
+| 1.x | 0.18.f | previous |
 
 Two QALIPSIS lines are supported at the same time: the current one and the previous one.
 
@@ -66,7 +67,8 @@ Team decides to upgrade QALIPSIS (manual)
         ▼
 [2] CI on the PR
     - script unit tests (HAR, cURL, OpenAPI parsers, exporter discovery, schema)
-    - compile every examples/*.kt against the new BOM
+    - regenerate references/scenario.schema.json (tools/refresh_schema.sh)
+    - load every examples/*.yaml with --validate, compile every examples/*.kt
     - tier T0 and, when the skill changed, tier T1 (§4.1); T2 and T3 run before the release is approved
     - diff report: changed step signatures, new/removed plugins,
       new/removed exporters and report publishers
@@ -101,7 +103,7 @@ Costs below are from measurements (Sonnet eval 0.57 – 0.81, eval 13 about 1.5 
 
 | Tier | When | What | Cost (USD) | Blocks release |
 |---|---|---|---|---|
-| T0 | every PR and release | static checkers on the three bundled examples, example compilation against the target BOM, `tools/lint_plugin.py`, the full unit-test suite, secret scan | 0 | yes |
+| T0 | every PR and release | static checkers on the three bundled examples, example verification with the target BOM (`--validate`, Kotlin compilation), `tools/lint_plugin.py`, the full unit-test suite, secret scan | 0 | yes |
 | T1 | every PR that touches `SKILL.md`, references, templates or scripts (run first: cheap, it finds most defects) | all 19 evals on the cheap model (`claude-sonnet-5-5`), pass rate recorded per acceptance criterion | 13 – 17 | no criterion may fall below the previous release's rate |
 | T2 | every release | the **core subset** on the users' model (`claude-opus-5`), one run each; a failing eval is rerun once and blocks if it fails twice | 12 – 15 | yes |
 | T3 | every release | AC-12 trigger loop on the users' model, 20 queries x 3 runs, seeded project, thresholds unchanged: >= 90 % of positives, <= 10 % of negatives | about 10 | yes |
@@ -214,7 +216,7 @@ Every release note states:
 
 ## 7. Feedback loop
 
-- **Issue templates:** "scenario did not compile", "wrong DSL usage", "missing plugin / exporter". Each asks for the step graph and the error.
+- **Issue templates:** "scenario did not compile", "wrong DSL usage", "missing plugin / exporter". Each asks for the scenario and the error.
 - **Eval growth:** every confirmed bug becomes an eval case before the fix is merged.
 - **Internal dogfooding** on `next` before each stable release.
 - **v2:** the MCP server's live step catalog removes most of the reference regeneration. The upgrade pipeline then shrinks to the BOM bump and the evals.

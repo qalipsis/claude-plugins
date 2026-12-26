@@ -51,7 +51,7 @@ class {{SCENARIO_CLASS}}(
  * Conventions this template encodes:
  *  - connection settings live once in the plugin defaults, steps override only what differs;
  *  - `stage()` takes a percentage of minionsCount and the percentages must sum to 100.0;
- *  - no monitoring {} or report {} block: both are on by default in QALIPSIS 0.18.f, so they
+ *  - no monitoring {} or report {} block: both are on by default in QALIPSIS, so they
  *    appear only for an explicit, commented opt-out;
  *  - every step has a unique kebab-case name, set in the step block or in .configure {};
  *  - assertions use Kotest inside verify {};

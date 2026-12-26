@@ -71,6 +71,14 @@ def test_a_scenario_needs_its_yml_unless_the_eval_says_otherwise(tmp_path):
     assert drive_eval.deliverables_exist(tmp_path, tmp_path / "none")
 
 
+def test_a_yaml_scenario_is_a_deliverable_but_qalipsis_yml_alone_is_not(tmp_path):
+    (tmp_path / "qalipsis.yml").write_text("a: b")
+    assert not drive_eval.deliverables_exist(tmp_path, tmp_path / "none")
+    (tmp_path / "checkout-journey.yaml").write_text("qalipsis: 1")
+    assert drive_eval.deliverables_exist(tmp_path, tmp_path / "none")
+    assert drive_eval.scenario_files(tmp_path, tmp_path / "none") == [tmp_path / "checkout-journey.yaml"]
+
+
 def test_compiler_copies_do_not_count_as_deliverables(tmp_path):
     (tmp_path / ".validation" / "src").mkdir(parents=True)
     (tmp_path / ".validation" / "src" / "S.kt").write_text("class S")
@@ -115,11 +123,11 @@ def test_summary_computes_the_pass_rate_per_criterion_over_applicable_evals(tmp_
             json.dumps({"checks": {"tcp-reuse-question-asked": {"passed": tcp_asked}}})
         )
         (directory / "validate.status").write_text(status)
-    (tmp_path / "eval-3-c").mkdir()  # no TCP step, no compiler run: only "compiles" applies
+    (tmp_path / "eval-3-c").mkdir()  # no TCP step, no compiler run: only "verified" applies
     (tmp_path / "eval-3-c" / "check_output.json").write_text('{"checks": {}}')
     summary = summarize_run.summarize(tmp_path, "m")
     assert summary["criteria"]["AC-4"] == {"passed": 1, "applicable": 2}
-    assert summary["criteria"]["compiles"] == {"passed": 1, "applicable": 3}
+    assert summary["criteria"]["verified"] == {"passed": 1, "applicable": 3}
     assert summary["failed_checks"]["tcp-reuse-question-asked"] == ["eval-2-b"]
 
 
@@ -404,3 +412,9 @@ def test_the_allow_list_lets_the_model_look_up_an_import_but_not_run_or_delete_t
     assert "Read(~/.gradle/**)" in drive_eval.ALLOWED_TOOLS
     assert "Bash(find * -exec *)" in drive_eval.ALWAYS_DENIED and "Bash(find * -delete*)" in drive_eval.ALWAYS_DENIED
     assert not set(drive_eval.ALWAYS_DENIED) & set(drive_eval.ALLOWED_TOOLS)
+
+
+def test_the_files_of_the_harness_are_not_scenarios(tmp_path):
+    for name in ("drive.json", "tool_calls.json", "check_output.json", "check_transcript.json"):
+        (tmp_path / name).write_text("{}")
+    assert drive_eval.scenario_files(tmp_path, tmp_path / "none") == []

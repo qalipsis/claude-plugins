@@ -30,7 +30,7 @@ import versions  # noqa: E402
 MAX_SKILL_LINES = 300
 
 #: Front-matter keys every plugin reference must carry, because the skill and the tooling read them.
-REQUIRED_REFERENCE_KEYS = ("plugin:", "coordinate:", "gradle:")
+REQUIRED_REFERENCE_KEYS = ("plugin:", "coordinate:", "gradle:", "declarative:")
 
 #: Required top-level keys of each manifest.
 REQUIRED_PLUGIN_KEYS = ("name", "version", "description")
@@ -211,6 +211,28 @@ def check_exporter_declarations(context: LintContext) -> list[str]:
     return problems
 
 
+def check_declarative_steps(context: LintContext) -> list[str]:
+    """The step types a plugin reference declares must exist in the JSON Schema of the scenarios.
+
+    The schema is generated from the pinned QALIPSIS version; a reference naming a type it does not
+    know teaches the model a step that fails the validation of every scenario using it.
+    """
+    schema_file = context.skill / "references" / "scenario.schema.json"
+    schema, problems = context.read_json(schema_file)
+    if not schema:
+        return problems or [f"{context.relative(schema_file)} is missing"]
+    definitions = schema.get("$defs", {})
+    known = set(definitions.get("rootStep", {}).get("properties", {})) \
+        | set(definitions.get("nextStep", {}).get("properties", {}))
+    for reference in sorted(context.references.glob("*.md")):
+        match = re.search(r"^declarative:\s*\[(.*)\]\s*$", front_matter(
+            reference.read_text(encoding="utf-8", errors="replace")) or "", re.MULTILINE)
+        for step_type in (t.strip() for t in (match.group(1).split(",") if match else []) if t.strip()):
+            if step_type not in known:
+                problems.append(f"{reference.name}: declarative step '{step_type}' is not in the schema")
+    return problems
+
+
 def check_script_shebangs(context: LintContext) -> list[str]:
     """Skill scripts must start with a shebang or a module docstring.
 
@@ -233,7 +255,7 @@ def check_templates(context: LintContext) -> list[str]:
     that the conventions were written to standardise.
     """
     problems: list[str] = []
-    for name in ("Scenario.kt.tmpl", "qalipsis.yml.tmpl"):
+    for name in ("scenario.yaml.tmpl", "Scenario.kt.tmpl", "qalipsis.yml.tmpl"):
         if not (context.templates / name).is_file():
             problems.append(f"templates/{name} is missing")
     return problems
@@ -255,7 +277,7 @@ def check_pinned_versions(context: LintContext) -> list[str]:
         problems.append(
             f"{context.relative(context.plugin_manifest)}: version "
             f"'{manifest.get('version', '')}' must carry the BOM as build metadata, "
-            "e.g. 1.0.0+bom0.18.f"
+            "e.g. 2.0.0+bom0.19.a"
         )
 
     properties_text, properties_problems = context.read_text(context.validation_properties)
@@ -307,6 +329,7 @@ RULES: tuple[Callable[[LintContext], list[str]], ...] = (
     check_skill_size,
     check_reference_front_matter,
     check_exporter_declarations,
+    check_declarative_steps,
     check_script_shebangs,
     check_templates,
     check_pinned_versions,

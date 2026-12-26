@@ -15,14 +15,18 @@ import sys
 
 import check_transcript as ct
 
-IGNORED = {".validation", ".simulated-user", "streams"}
+IGNORED = {".validation", ".simulated-user", "streams", ".claude"}
+NOT_SCENARIOS = {"qalipsis.yml", "qalipsis.yaml", "application.yml", "application.yaml", "package.json",
+                 # Files the eval harness writes next to the deliverables.
+                 "drive.json", "tool_calls.json", "check_output.json", "check_transcript.json", "summary.json", "budget.json"}
 
 
 def scenario_of(directory: pathlib.Path) -> str | None:
-    for path in sorted(directory.rglob("*.kt")):
-        if IGNORED & set(path.parts) or "fixtures" in path.parts:
-            continue
-        return path.read_text(encoding="utf-8", errors="replace")
+    for pattern in ("*.yaml", "*.yml", "*.json", "*.kt"):
+        for path in sorted(directory.rglob(pattern)):
+            if IGNORED & set(path.parts) or "fixtures" in path.parts or path.name in NOT_SCENARIOS:
+                continue
+            return path.read_text(encoding="utf-8", errors="replace")
     return None
 
 

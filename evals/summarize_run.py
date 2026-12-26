@@ -34,8 +34,9 @@ CRITERION = {
     "report-publisher-configured": "AC-9",
     "kotest-assertions-only": "AC-10",
     "consent-before-web-search": "AC-11",
-    "compiles": "compiles",
-    "scenario-generated": "compiles",
+    "verified": "verified",
+    "compiles": "verified",
+    "scenario-generated": "verified",
     "stage-percentages-sum-to-100": "quality",
     "every-step-named": "quality",
     "step-names-unique": "quality",
@@ -74,7 +75,7 @@ def summarize(run: pathlib.Path, model: str, evals_file: pathlib.Path | None = N
         eval_id = int(directory.name.split("-")[1])
         results = {name: passed for name, passed in results.items() if name not in skipped.get(eval_id, set())}
         status = directory / "validate.status"
-        results["compiles"] = status.read_text().strip() == "0" if status.is_file() else False
+        results["verified"] = status.read_text().strip() == "0" if status.is_file() else False
         drive = load(directory / "drive.json")
         if drive.get("error") or not (drive or any((directory / report).is_file() for report in REPORTS)):
             errored[directory.name] = drive.get("error") or "the driver produced no result"

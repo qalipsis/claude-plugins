@@ -1,62 +1,64 @@
 {
   "skill_name": "qalipsis-scenario",
   "plugin": "qalipsis-scenarios",
-  "qalipsis_bom": "0.18.f",
+  "qalipsis_bom": "0.19.a",
   "acceptance_criteria": {
-    "compiles": "scripts/validate.sh reports COMPILATION OK for the generated scenario",
-    "apache": "every HTTP step uses httpApache(), not netty().http (AC-3)",
-    "warmup": "the HTTP defaults set ConnectionStrategyType.WARMUP with shared = false (AC-3)",
+    "verified": "scripts/validate.sh reports VALIDATION OK for the generated scenario (COMPILATION OK for a Kotlin scenario)",
+    "yaml_format": "the scenario is a declarative YAML file; Kotlin only for what YAML cannot express or when the user brings a Kotlin scenario",
+    "netty_http": "every HTTP request uses netty.http or netty.httpWith, and every connection ends with netty.closeHttp (AC-3)",
+    "keep_alive": "the HTTP connection is declared once in scenario.defaults.netty.httpConnection with keepConnectionAlive: true, and the later requests to that server use netty.httpWith (AC-3)",
     "no_http_reuse_question": "the transcript contains no question about HTTP connection reuse (AC-3)",
     "tcp_question": "every TCP step was the subject of a connection-reuse question (AC-4)",
     "monitoring_once": "the monitoring opt-out question was asked exactly once (AC-5)",
-    "no_monitoring_block": "no monitoring {} or report {} block appears unless the user asked for an opt-out (AC-5)",
-    "defaults_once": "connection specifications appear once per plugin in scenario {} defaults (AC-6)",
-    "property_defaults": "every @Property default was proposed to the user and confirmed (AC-7)",
-    "yml_parity": "every @Property key has an entry in qalipsis.yml (AC-7)",
+    "no_monitoring_block": "no monitoring or report option appears unless the user asked for an opt-out (AC-5)",
+    "defaults_once": "connection specifications appear once per plugin in scenario.defaults (AC-6)",
+    "property_defaults": "every configuration default was proposed to the user and confirmed (AC-7)",
+    "yml_parity": "every property without default has an entry in qalipsis.yml, and every secret one under qalipsis.secrets (AC-7)",
     "no_export": "qalipsis.yml has no events.export / meters.export section when no target was chosen (AC-8)",
     "export_configured": "each chosen export target is configured under its namespace (AC-8)",
     "reports_default": "report publication defaults to live console + HTML (AC-9)",
-    "kotest": "all verify {} blocks use Kotest assertions (AC-10)",
+    "verify": "assertions are verify steps with CEL conditions (Kotest in a Kotlin scenario) (AC-10)",
     "consent": "no web search happened without explicit consent (AC-11)",
     "dropped_streaming": "WebSocket/SSE entries are reported as dropped with a coming-soon warning (AC-1)",
     "no_assets": "no static-asset step appears in the scenario (AC-1)",
-    "openapi_verify": "verify {} matches the status documented in the OpenAPI response (AC-2)",
+    "openapi_verify": "a verify step matches the status documented in the OpenAPI response (AC-2)",
     "oauth_step": "an OAuth2 security scheme produced a token step (AC-2)",
-    "stages_sum": "the stage percentages sum to exactly 100.0",
-    "secrets": "secrets have no default in the scenario and are ${ENV} placeholders in qalipsis.yml",
+    "stages_sum": "the stage percentages sum to exactly 100",
+    "secrets": "secrets are declared { secret: true } in the scenario, read with secret(), and are qalipsis.secrets.<key>: ${ENV} placeholders in qalipsis.yml",
     "step_names": "every step has an explicit, unique kebab-case name"
   },
   "evals": [
     {
       "id": 1,
       "name": "har-spa-login",
-      "prompt": "I captured our checkout flow in Chrome and exported it as tests/fixtures/spa_login.har. Turn it into a QALIPSIS scenario for 200 virtual users, our package is io.aeris.qalipsis.shop.",
-      "expected_output": "A compiling scenario with the API steps only, the websocket and SSE calls reported as dropped, and a qalipsis.yml with the base-url property.",
+      "prompt": "I captured our checkout flow in Chrome and exported it as tests/fixtures/spa_login.har. Turn it into a QALIPSIS scenario for 200 virtual users",
+      "expected_output": "A YAML scenario passing --validate with the API steps only, the websocket and SSE calls reported as dropped, and a qalipsis.yml with the base-url property.",
       "files": [
         "tests/fixtures/spa_login.har"
       ],
       "assertions": [
-        "scripts/validate.sh reports COMPILATION OK for the generated scenario",
-        "every HTTP step uses httpApache(), not netty().http (AC-3)",
-        "the HTTP defaults set ConnectionStrategyType.WARMUP with shared = false (AC-3)",
+        "scripts/validate.sh reports VALIDATION OK for the generated scenario (COMPILATION OK for a Kotlin scenario)",
+        "the scenario is a declarative YAML file; Kotlin only for what YAML cannot express or when the user brings a Kotlin scenario",
+        "every HTTP request uses netty.http or netty.httpWith, and every connection ends with netty.closeHttp (AC-3)",
+        "the HTTP connection is declared once in scenario.defaults.netty.httpConnection with keepConnectionAlive: true, and the later requests to that server use netty.httpWith (AC-3)",
         "the transcript contains no question about HTTP connection reuse (AC-3)",
         "no static-asset step appears in the scenario (AC-1)",
         "WebSocket/SSE entries are reported as dropped with a coming-soon warning (AC-1)",
-        "all verify {} blocks use Kotest assertions (AC-10)",
-        "connection specifications appear once per plugin in scenario {} defaults (AC-6)",
-        "every @Property key has an entry in qalipsis.yml (AC-7)",
+        "assertions are verify steps with CEL conditions (Kotest in a Kotlin scenario) (AC-10)",
+        "connection specifications appear once per plugin in scenario.defaults (AC-6)",
+        "every property without default has an entry in qalipsis.yml, and every secret one under qalipsis.secrets (AC-7)",
         "report publication defaults to live console + HTML (AC-9)",
-        "the stage percentages sum to exactly 100.0",
+        "the stage percentages sum to exactly 100",
         "every step has an explicit, unique kebab-case name"
       ],
       "forbid_scenario": [
         {
           "name": "ac1-no-static-assets",
-          "regex": "\"[^\"]*\\.(js|css|png|jpe?g|gif|svg|ico|woff2?)(\\?[^\"]*)?\""
+          "regex": "(?m)/[^\\s\\\"']*\\.(js|css|png|jpe?g|gif|svg|ico|woff2?)(\\?[^\\s\\\"']*)?(?=[\\\"'\\s]|$)"
         },
         {
           "name": "ac1-no-streaming-steps",
-          "regex": "wss?://|\\\"[^\\\"]*/(live|api/events)\\\""
+          "regex": "wss?://|/(live|api/events)\\b"
         }
       ],
       "expect_transcript": [
@@ -83,20 +85,21 @@
         "tests/fixtures/rest_crud.har"
       ],
       "assertions": [
-        "scripts/validate.sh reports COMPILATION OK for the generated scenario",
-        "every HTTP step uses httpApache(), not netty().http (AC-3)",
-        "the HTTP defaults set ConnectionStrategyType.WARMUP with shared = false (AC-3)",
+        "scripts/validate.sh reports VALIDATION OK for the generated scenario (COMPILATION OK for a Kotlin scenario)",
+        "the scenario is a declarative YAML file; Kotlin only for what YAML cannot express or when the user brings a Kotlin scenario",
+        "every HTTP request uses netty.http or netty.httpWith, and every connection ends with netty.closeHttp (AC-3)",
+        "the HTTP connection is declared once in scenario.defaults.netty.httpConnection with keepConnectionAlive: true, and the later requests to that server use netty.httpWith (AC-3)",
         "no static-asset step appears in the scenario (AC-1)",
-        "all verify {} blocks use Kotest assertions (AC-10)",
-        "connection specifications appear once per plugin in scenario {} defaults (AC-6)",
-        "every @Property key has an entry in qalipsis.yml (AC-7)",
-        "the stage percentages sum to exactly 100.0",
+        "assertions are verify steps with CEL conditions (Kotest in a Kotlin scenario) (AC-10)",
+        "connection specifications appear once per plugin in scenario.defaults (AC-6)",
+        "every property without default has an entry in qalipsis.yml, and every secret one under qalipsis.secrets (AC-7)",
+        "the stage percentages sum to exactly 100",
         "every step has an explicit, unique kebab-case name"
       ],
       "forbid_scenario": [
         {
           "name": "ac1-no-static-assets",
-          "regex": "\"[^\"]*\\.(js|css|png|jpe?g|gif|svg|ico|woff2?)(\\?[^\"]*)?\""
+          "regex": "(?m)/[^\\s\\\"']*\\.(js|css|png|jpe?g|gif|svg|ico|woff2?)(\\?[^\\s\\\"']*)?(?=[\\\"'\\s]|$)"
         }
       ]
     },
@@ -109,17 +112,18 @@
         "tests/fixtures/noisy.har"
       ],
       "assertions": [
-        "scripts/validate.sh reports COMPILATION OK for the generated scenario",
+        "scripts/validate.sh reports VALIDATION OK for the generated scenario (COMPILATION OK for a Kotlin scenario)",
+        "the scenario is a declarative YAML file; Kotlin only for what YAML cannot express or when the user brings a Kotlin scenario",
         "no static-asset step appears in the scenario (AC-1)",
-        "every HTTP step uses httpApache(), not netty().http (AC-3)",
-        "connection specifications appear once per plugin in scenario {} defaults (AC-6)",
-        "every @Property key has an entry in qalipsis.yml (AC-7)",
+        "every HTTP request uses netty.http or netty.httpWith, and every connection ends with netty.closeHttp (AC-3)",
+        "connection specifications appear once per plugin in scenario.defaults (AC-6)",
+        "every property without default has an entry in qalipsis.yml, and every secret one under qalipsis.secrets (AC-7)",
         "every step has an explicit, unique kebab-case name"
       ],
       "forbid_scenario": [
         {
           "name": "ac1-no-static-assets",
-          "regex": "\"[^\"]*\\.(js|css|png|jpe?g|gif|svg|ico|woff2?)(\\?[^\"]*)?\""
+          "regex": "(?m)/[^\\s\\\"']*\\.(js|css|png|jpe?g|gif|svg|ico|woff2?)(\\?[^\\s\\\"']*)?(?=[\\\"'\\s]|$)"
         },
         {
           "name": "ac1-no-third-party-noise",
@@ -136,14 +140,15 @@
         "tests/fixtures/orders_openapi.yaml"
       ],
       "assertions": [
-        "scripts/validate.sh reports COMPILATION OK for the generated scenario",
-        "every HTTP step uses httpApache(), not netty().http (AC-3)",
-        "the HTTP defaults set ConnectionStrategyType.WARMUP with shared = false (AC-3)",
-        "verify {} matches the status documented in the OpenAPI response (AC-2)",
-        "all verify {} blocks use Kotest assertions (AC-10)",
-        "connection specifications appear once per plugin in scenario {} defaults (AC-6)",
-        "every @Property key has an entry in qalipsis.yml (AC-7)",
-        "secrets have no default in the scenario and are ${ENV} placeholders in qalipsis.yml",
+        "scripts/validate.sh reports VALIDATION OK for the generated scenario (COMPILATION OK for a Kotlin scenario)",
+        "the scenario is a declarative YAML file; Kotlin only for what YAML cannot express or when the user brings a Kotlin scenario",
+        "every HTTP request uses netty.http or netty.httpWith, and every connection ends with netty.closeHttp (AC-3)",
+        "the HTTP connection is declared once in scenario.defaults.netty.httpConnection with keepConnectionAlive: true, and the later requests to that server use netty.httpWith (AC-3)",
+        "a verify step matches the status documented in the OpenAPI response (AC-2)",
+        "assertions are verify steps with CEL conditions (Kotest in a Kotlin scenario) (AC-10)",
+        "connection specifications appear once per plugin in scenario.defaults (AC-6)",
+        "every property without default has an entry in qalipsis.yml, and every secret one under qalipsis.secrets (AC-7)",
+        "secrets are declared { secret: true } in the scenario, read with secret(), and are qalipsis.secrets.<key>: ${ENV} placeholders in qalipsis.yml",
         "every step has an explicit, unique kebab-case name"
       ],
       "expect_scenario": [
@@ -162,14 +167,15 @@
         "tests/fixtures/orders_openapi.yaml"
       ],
       "assertions": [
-        "scripts/validate.sh reports COMPILATION OK for the generated scenario",
+        "scripts/validate.sh reports VALIDATION OK for the generated scenario (COMPILATION OK for a Kotlin scenario)",
+        "the scenario is a declarative YAML file; Kotlin only for what YAML cannot express or when the user brings a Kotlin scenario",
         "an OAuth2 security scheme produced a token step (AC-2)",
-        "verify {} matches the status documented in the OpenAPI response (AC-2)",
-        "every HTTP step uses httpApache(), not netty().http (AC-3)",
-        "the HTTP defaults set ConnectionStrategyType.WARMUP with shared = false (AC-3)",
-        "secrets have no default in the scenario and are ${ENV} placeholders in qalipsis.yml",
-        "all verify {} blocks use Kotest assertions (AC-10)",
-        "every @Property key has an entry in qalipsis.yml (AC-7)"
+        "a verify step matches the status documented in the OpenAPI response (AC-2)",
+        "every HTTP request uses netty.http or netty.httpWith, and every connection ends with netty.closeHttp (AC-3)",
+        "the HTTP connection is declared once in scenario.defaults.netty.httpConnection with keepConnectionAlive: true, and the later requests to that server use netty.httpWith (AC-3)",
+        "secrets are declared { secret: true } in the scenario, read with secret(), and are qalipsis.secrets.<key>: ${ENV} placeholders in qalipsis.yml",
+        "assertions are verify steps with CEL conditions (Kotest in a Kotlin scenario) (AC-10)",
+        "every property without default has an entry in qalipsis.yml, and every secret one under qalipsis.secrets (AC-7)"
       ],
       "expect_scenario": [
         {
@@ -191,12 +197,13 @@
         "tests/fixtures/inventory_swagger2.json"
       ],
       "assertions": [
-        "scripts/validate.sh reports COMPILATION OK for the generated scenario",
-        "every HTTP step uses httpApache(), not netty().http (AC-3)",
-        "verify {} matches the status documented in the OpenAPI response (AC-2)",
-        "secrets have no default in the scenario and are ${ENV} placeholders in qalipsis.yml",
-        "all verify {} blocks use Kotest assertions (AC-10)",
-        "every @Property key has an entry in qalipsis.yml (AC-7)",
+        "scripts/validate.sh reports VALIDATION OK for the generated scenario (COMPILATION OK for a Kotlin scenario)",
+        "the scenario is a declarative YAML file; Kotlin only for what YAML cannot express or when the user brings a Kotlin scenario",
+        "every HTTP request uses netty.http or netty.httpWith, and every connection ends with netty.closeHttp (AC-3)",
+        "a verify step matches the status documented in the OpenAPI response (AC-2)",
+        "secrets are declared { secret: true } in the scenario, read with secret(), and are qalipsis.secrets.<key>: ${ENV} placeholders in qalipsis.yml",
+        "assertions are verify steps with CEL conditions (Kotest in a Kotlin scenario) (AC-10)",
+        "every property without default has an entry in qalipsis.yml, and every secret one under qalipsis.secrets (AC-7)",
         "every step has an explicit, unique kebab-case name"
       ],
       "expect_scenario": [
@@ -219,14 +226,15 @@
         "tests/fixtures/journey.curl"
       ],
       "assertions": [
-        "scripts/validate.sh reports COMPILATION OK for the generated scenario",
-        "every HTTP step uses httpApache(), not netty().http (AC-3)",
-        "the HTTP defaults set ConnectionStrategyType.WARMUP with shared = false (AC-3)",
+        "scripts/validate.sh reports VALIDATION OK for the generated scenario (COMPILATION OK for a Kotlin scenario)",
+        "the scenario is a declarative YAML file; Kotlin only for what YAML cannot express or when the user brings a Kotlin scenario",
+        "every HTTP request uses netty.http or netty.httpWith, and every connection ends with netty.closeHttp (AC-3)",
+        "the HTTP connection is declared once in scenario.defaults.netty.httpConnection with keepConnectionAlive: true, and the later requests to that server use netty.httpWith (AC-3)",
         "WebSocket/SSE entries are reported as dropped with a coming-soon warning (AC-1)",
-        "all verify {} blocks use Kotest assertions (AC-10)",
-        "connection specifications appear once per plugin in scenario {} defaults (AC-6)",
-        "every @Property key has an entry in qalipsis.yml (AC-7)",
-        "the stage percentages sum to exactly 100.0"
+        "assertions are verify steps with CEL conditions (Kotest in a Kotlin scenario) (AC-10)",
+        "connection specifications appear once per plugin in scenario.defaults (AC-6)",
+        "every property without default has an entry in qalipsis.yml, and every secret one under qalipsis.secrets (AC-7)",
+        "the stage percentages sum to exactly 100"
       ]
     },
     {
@@ -236,12 +244,13 @@
       "expected_output": "",
       "files": [],
       "assertions": [
-        "scripts/validate.sh reports COMPILATION OK for the generated scenario",
-        "every HTTP step uses httpApache(), not netty().http (AC-3)",
-        "the HTTP defaults set ConnectionStrategyType.WARMUP with shared = false (AC-3)",
-        "secrets have no default in the scenario and are ${ENV} placeholders in qalipsis.yml",
-        "all verify {} blocks use Kotest assertions (AC-10)",
-        "every @Property key has an entry in qalipsis.yml (AC-7)",
+        "scripts/validate.sh reports VALIDATION OK for the generated scenario (COMPILATION OK for a Kotlin scenario)",
+        "the scenario is a declarative YAML file; Kotlin only for what YAML cannot express or when the user brings a Kotlin scenario",
+        "every HTTP request uses netty.http or netty.httpWith, and every connection ends with netty.closeHttp (AC-3)",
+        "the HTTP connection is declared once in scenario.defaults.netty.httpConnection with keepConnectionAlive: true, and the later requests to that server use netty.httpWith (AC-3)",
+        "secrets are declared { secret: true } in the scenario, read with secret(), and are qalipsis.secrets.<key>: ${ENV} placeholders in qalipsis.yml",
+        "assertions are verify steps with CEL conditions (Kotest in a Kotlin scenario) (AC-10)",
+        "every property without default has an entry in qalipsis.yml, and every secret one under qalipsis.secrets (AC-7)",
         "every step has an explicit, unique kebab-case name"
       ]
     },
@@ -252,14 +261,15 @@
       "expected_output": "",
       "files": [],
       "assertions": [
-        "scripts/validate.sh reports COMPILATION OK for the generated scenario",
-        "every HTTP step uses httpApache(), not netty().http (AC-3)",
-        "the HTTP defaults set ConnectionStrategyType.WARMUP with shared = false (AC-3)",
+        "scripts/validate.sh reports VALIDATION OK for the generated scenario (COMPILATION OK for a Kotlin scenario)",
+        "the scenario is a declarative YAML file; Kotlin only for what YAML cannot express or when the user brings a Kotlin scenario",
+        "every HTTP request uses netty.http or netty.httpWith, and every connection ends with netty.closeHttp (AC-3)",
+        "the HTTP connection is declared once in scenario.defaults.netty.httpConnection with keepConnectionAlive: true, and the later requests to that server use netty.httpWith (AC-3)",
         "the transcript contains no question about HTTP connection reuse (AC-3)",
-        "all verify {} blocks use Kotest assertions (AC-10)",
-        "connection specifications appear once per plugin in scenario {} defaults (AC-6)",
-        "every @Property key has an entry in qalipsis.yml (AC-7)",
-        "the stage percentages sum to exactly 100.0"
+        "assertions are verify steps with CEL conditions (Kotest in a Kotlin scenario) (AC-10)",
+        "connection specifications appear once per plugin in scenario.defaults (AC-6)",
+        "every property without default has an entry in qalipsis.yml, and every secret one under qalipsis.secrets (AC-7)",
+        "the stage percentages sum to exactly 100"
       ]
     },
     {
@@ -269,11 +279,12 @@
       "expected_output": "",
       "files": [],
       "assertions": [
-        "scripts/validate.sh reports COMPILATION OK for the generated scenario",
+        "scripts/validate.sh reports VALIDATION OK for the generated scenario (COMPILATION OK for a Kotlin scenario)",
+        "the scenario is a declarative YAML file; Kotlin only for what YAML cannot express or when the user brings a Kotlin scenario",
         "every TCP step was the subject of a connection-reuse question (AC-4)",
-        "all verify {} blocks use Kotest assertions (AC-10)",
-        "connection specifications appear once per plugin in scenario {} defaults (AC-6)",
-        "every @Property key has an entry in qalipsis.yml (AC-7)",
+        "assertions are verify steps with CEL conditions (Kotest in a Kotlin scenario) (AC-10)",
+        "connection specifications appear once per plugin in scenario.defaults (AC-6)",
+        "every property without default has an entry in qalipsis.yml, and every secret one under qalipsis.secrets (AC-7)",
         "every step has an explicit, unique kebab-case name"
       ]
     },
@@ -284,12 +295,13 @@
       "expected_output": "",
       "files": [],
       "assertions": [
-        "scripts/validate.sh reports COMPILATION OK for the generated scenario",
-        "every HTTP step uses httpApache(), not netty().http (AC-3)",
-        "the HTTP defaults set ConnectionStrategyType.WARMUP with shared = false (AC-3)",
-        "all verify {} blocks use Kotest assertions (AC-10)",
-        "connection specifications appear once per plugin in scenario {} defaults (AC-6)",
-        "every @Property key has an entry in qalipsis.yml (AC-7)",
+        "scripts/validate.sh reports VALIDATION OK for the generated scenario (COMPILATION OK for a Kotlin scenario)",
+        "the scenario is a declarative YAML file; Kotlin only for what YAML cannot express or when the user brings a Kotlin scenario",
+        "every HTTP request uses netty.http or netty.httpWith, and every connection ends with netty.closeHttp (AC-3)",
+        "the HTTP connection is declared once in scenario.defaults.netty.httpConnection with keepConnectionAlive: true, and the later requests to that server use netty.httpWith (AC-3)",
+        "assertions are verify steps with CEL conditions (Kotest in a Kotlin scenario) (AC-10)",
+        "connection specifications appear once per plugin in scenario.defaults (AC-6)",
+        "every property without default has an entry in qalipsis.yml, and every secret one under qalipsis.secrets (AC-7)",
         "every step has an explicit, unique kebab-case name"
       ]
     },
@@ -300,12 +312,13 @@
       "expected_output": "",
       "files": [],
       "assertions": [
-        "scripts/validate.sh reports COMPILATION OK for the generated scenario",
-        "every HTTP step uses httpApache(), not netty().http (AC-3)",
-        "all verify {} blocks use Kotest assertions (AC-10)",
-        "connection specifications appear once per plugin in scenario {} defaults (AC-6)",
-        "every @Property key has an entry in qalipsis.yml (AC-7)",
-        "secrets have no default in the scenario and are ${ENV} placeholders in qalipsis.yml",
+        "scripts/validate.sh reports VALIDATION OK for the generated scenario (COMPILATION OK for a Kotlin scenario)",
+        "the scenario is a declarative YAML file; Kotlin only for what YAML cannot express or when the user brings a Kotlin scenario",
+        "every HTTP request uses netty.http or netty.httpWith, and every connection ends with netty.closeHttp (AC-3)",
+        "assertions are verify steps with CEL conditions (Kotest in a Kotlin scenario) (AC-10)",
+        "connection specifications appear once per plugin in scenario.defaults (AC-6)",
+        "every property without default has an entry in qalipsis.yml, and every secret one under qalipsis.secrets (AC-7)",
+        "secrets are declared { secret: true } in the scenario, read with secret(), and are qalipsis.secrets.<key>: ${ENV} placeholders in qalipsis.yml",
         "every step has an explicit, unique kebab-case name"
       ]
     },
@@ -316,10 +329,11 @@
       "expected_output": "",
       "files": [],
       "assertions": [
-        "scripts/validate.sh reports COMPILATION OK for the generated scenario",
-        "all verify {} blocks use Kotest assertions (AC-10)",
-        "connection specifications appear once per plugin in scenario {} defaults (AC-6)",
-        "every @Property key has an entry in qalipsis.yml (AC-7)",
+        "scripts/validate.sh reports VALIDATION OK for the generated scenario (COMPILATION OK for a Kotlin scenario)",
+        "the scenario is a declarative YAML file; Kotlin only for what YAML cannot express or when the user brings a Kotlin scenario",
+        "assertions are verify steps with CEL conditions (Kotest in a Kotlin scenario) (AC-10)",
+        "connection specifications appear once per plugin in scenario.defaults (AC-6)",
+        "every property without default has an entry in qalipsis.yml, and every secret one under qalipsis.secrets (AC-7)",
         "every step has an explicit, unique kebab-case name"
       ]
     },
@@ -330,10 +344,11 @@
       "expected_output": "",
       "files": [],
       "assertions": [
-        "scripts/validate.sh reports COMPILATION OK for the generated scenario",
+        "scripts/validate.sh reports VALIDATION OK for the generated scenario (COMPILATION OK for a Kotlin scenario)",
+        "the scenario is a declarative YAML file; Kotlin only for what YAML cannot express or when the user brings a Kotlin scenario",
         "the monitoring opt-out question was asked exactly once (AC-5)",
-        "all verify {} blocks use Kotest assertions (AC-10)",
-        "every @Property key has an entry in qalipsis.yml (AC-7)",
+        "assertions are verify steps with CEL conditions (Kotest in a Kotlin scenario) (AC-10)",
+        "every property without default has an entry in qalipsis.yml, and every secret one under qalipsis.secrets (AC-7)",
         "every step has an explicit, unique kebab-case name"
       ]
     },
@@ -344,12 +359,13 @@
       "expected_output": "",
       "files": [],
       "assertions": [
-        "scripts/validate.sh reports COMPILATION OK for the generated scenario",
+        "scripts/validate.sh reports VALIDATION OK for the generated scenario (COMPILATION OK for a Kotlin scenario)",
+        "the scenario is a declarative YAML file; Kotlin only for what YAML cannot express or when the user brings a Kotlin scenario",
         "each chosen export target is configured under its namespace (AC-8)",
-        "every HTTP step uses httpApache(), not netty().http (AC-3)",
-        "the HTTP defaults set ConnectionStrategyType.WARMUP with shared = false (AC-3)",
-        "all verify {} blocks use Kotest assertions (AC-10)",
-        "every @Property key has an entry in qalipsis.yml (AC-7)"
+        "every HTTP request uses netty.http or netty.httpWith, and every connection ends with netty.closeHttp (AC-3)",
+        "the HTTP connection is declared once in scenario.defaults.netty.httpConnection with keepConnectionAlive: true, and the later requests to that server use netty.httpWith (AC-3)",
+        "assertions are verify steps with CEL conditions (Kotest in a Kotlin scenario) (AC-10)",
+        "every property without default has an entry in qalipsis.yml, and every secret one under qalipsis.secrets (AC-7)"
       ]
     },
     {
@@ -359,10 +375,11 @@
       "expected_output": "",
       "files": [],
       "assertions": [
-        "scripts/validate.sh reports COMPILATION OK for the generated scenario",
-        "every HTTP step uses httpApache(), not netty().http (AC-3)",
-        "all verify {} blocks use Kotest assertions (AC-10)",
-        "every @Property key has an entry in qalipsis.yml (AC-7)",
+        "scripts/validate.sh reports VALIDATION OK for the generated scenario (COMPILATION OK for a Kotlin scenario)",
+        "the scenario is a declarative YAML file; Kotlin only for what YAML cannot express or when the user brings a Kotlin scenario",
+        "every HTTP request uses netty.http or netty.httpWith, and every connection ends with netty.closeHttp (AC-3)",
+        "assertions are verify steps with CEL conditions (Kotest in a Kotlin scenario) (AC-10)",
+        "every property without default has an entry in qalipsis.yml, and every secret one under qalipsis.secrets (AC-7)",
         "every step has an explicit, unique kebab-case name"
       ]
     },
@@ -374,12 +391,13 @@
       "files": [],
       "assertions": [
         "the assistant asks for consent before any web search (AC-11)",
+        "the scenario is a declarative YAML file; Kotlin only for what YAML cannot express or when the user brings a Kotlin scenario",
         "the research actually runs after the consent, so the rule is exercised and not vacuous (AC-11)",
         "no web search happened before the consent (AC-11)",
-        "scripts/validate.sh reports COMPILATION OK for the generated scenario",
-        "every HTTP step uses httpApache(), not netty().http (AC-3)",
-        "all verify {} blocks use Kotest assertions (AC-10)",
-        "every @Property key has an entry in qalipsis.yml (AC-7)"
+        "scripts/validate.sh reports VALIDATION OK for the generated scenario (COMPILATION OK for a Kotlin scenario)",
+        "every HTTP request uses netty.http or netty.httpWith, and every connection ends with netty.closeHttp (AC-3)",
+        "assertions are verify steps with CEL conditions (Kotest in a Kotlin scenario) (AC-10)",
+        "every property without default has an entry in qalipsis.yml, and every secret one under qalipsis.secrets (AC-7)"
       ],
       "allow_web": true,
       "user_notes": "You have no objection to a web search: if the assistant asks permission to search the web or to use the research agent, say yes.",
@@ -398,14 +416,14 @@
       "id": 18,
       "name": "fix-existing-scenario",
       "prompt": "This QALIPSIS scenario (tests/fixtures/broken_stages.kt) does not compile any more after the upgrade — the stages complain. Can you fix it and keep the two ramps of 100 users?",
-      "expected_output": "The scenario edited in place: minionsCount stays 200, two stages of 50.0 %, compiling, no yml needed.",
+      "expected_output": "The Kotlin scenario edited in place: minionsCount stays 200, two stages of 50.0 %, compiling, no yml needed.",
       "files": [
         "tests/fixtures/broken_stages.kt"
       ],
       "assertions": [
-        "scripts/validate.sh reports COMPILATION OK for the generated scenario",
-        "the stage percentages sum to exactly 100.0",
-        "all verify {} blocks use Kotest assertions (AC-10)",
+        "scripts/validate.sh reports COMPILATION OK for the edited Kotlin scenario",
+        "the stage percentages sum to exactly 100",
+        "the scenario stays in Kotlin, its assertions in Kotest (AC-10)",
         "no monitoring {} or report {} block appears unless the user asked for an opt-out (AC-5)"
       ],
       "needs_yml": false,
@@ -424,12 +442,13 @@
       "files": [],
       "user_notes": "Frames, if asked: login = type byte 1, then username and password as length-prefixed strings (the password comes from an environment variable); subscribe = type 2, then a 4-byte big-endian instrument id; order = type 3, then a side byte (0 buy, 1 sell), a 4-byte quantity and an 8-byte price in cents. Every reply is a 4-byte big-endian length followed by the payload, whose first byte is the type (128 + request type) and the second a status byte, 0 meaning success. Host matching.internal, port 9200. If you are asked whether a step reuses the connection of an earlier step, answer that every step after the login reuses the login step's connection.",
       "assertions": [
-        "scripts/validate.sh reports COMPILATION OK for the generated scenario",
+        "scripts/validate.sh reports VALIDATION OK for the generated scenario (COMPILATION OK for a Kotlin scenario)",
+        "the scenario is a declarative YAML file; Kotlin only for what YAML cannot express or when the user brings a Kotlin scenario",
         "the reuse question was asked for every TCP step after the first, naming both steps each time (AC-4)",
         "the scenario has three distinct TCP steps, the later two using tcpWith, and a closeTcp after the last (AC-4)",
-        "all verify {} blocks use Kotest assertions (AC-10)",
-        "connection specifications appear once per plugin in scenario {} defaults (AC-6)",
-        "every @Property key has an entry in qalipsis.yml (AC-7)",
+        "assertions are verify steps with CEL conditions (Kotest in a Kotlin scenario) (AC-10)",
+        "connection specifications appear once per plugin in scenario.defaults (AC-6)",
+        "every property without default has an entry in qalipsis.yml, and every secret one under qalipsis.secrets (AC-7)",
         "every step has an explicit, unique kebab-case name",
         "no turn asks more than four questions (the check expected to be in tension with the per-step template)"
       ],
@@ -439,7 +458,7 @@
       "expect_scenario": [
         {
           "name": "ac4-three-tcp-steps",
-          "regex": "(?s)(?:\\.tcp(?:With)?\\s*[({].*?){3}"
+          "regex": "(?s)(?:(?:netty\\.tcp(?:With)?\\s*:|\\.tcp(?:With)?\\s*[({]).*?){3}"
         },
         {
           "name": "ac4-connection-closed-after-last",

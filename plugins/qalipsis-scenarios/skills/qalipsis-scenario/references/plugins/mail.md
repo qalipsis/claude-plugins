@@ -4,11 +4,14 @@ namespace: none
 coordinate: io.qalipsis.plugin:qalipsis-plugin-mail
 gradle: mail()
 steps: []
+declarative: []
 exports: []
 publishes: [report]
 ---
 
 # Mail plugin — report publication only
+
+This plugin has no step, in declarative scenarios as in Kotlin: its report publication is configured in qalipsis.yml whatever the format of the scenario.
 
 No scenario steps. The plugin mails the campaign report when the campaign ends, so offer it in
 the reporting phase only (and only when the user asks for notifications).
