@@ -64,8 +64,8 @@ key must not appear twice in the file — a duplicate silently overrides or fail
   environment-variable placeholder when its value only exists in CI — never a fake value.
 - **Secrets are placeholders under `qalipsis.secrets`.** Every secret of the scenario appears as
   `qalipsis.secrets.<key>: ${ENV_VAR}`, never with its value. A missing secret stops the loading
-  of the scenario. In a Kotlin scenario, a secret is a `@Property` without `orElse`, written as
-  `<key>: ${ENV_VAR}` instead.
+  of the scenario. In a Kotlin scenario too, a secret (a `@ScenarioParameter` of type `Secret`)
+  is written as `qalipsis.secrets.<key>: ${ENV_VAR}`.
 - **Nothing about exporting when no target was chosen.** No `events.export`, no `meters.export`,
   no `factory.tags`.
 - **`console-live` off for CI.** It is on by default and fails in a headless environment.
@@ -75,5 +75,5 @@ key must not appear twice in the file — a duplicate silently overrides or fail
 ## Precedence
 
 Command line (`-c key=value`) > environment variable > `qalipsis.yml` > the `default` declared in
-the scenario (`@Property(orElse)` in Kotlin).
+the scenario (`@ScenarioParameter(defaultValue)` in Kotlin).
 State this to the user when they ask how to override a value in CI.

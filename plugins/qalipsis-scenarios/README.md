@@ -18,7 +18,7 @@ injection profile, or to turn a capture or a specification into a performance te
 ## What it produces
 
 1. `<ScenarioName>.kt` — one `@Scenario` function, plugin connections declared once in
-   `scenario { }`, `@Property` for every endpoint and credential, Kotest assertions in
+   `scenario { }`, `@ScenarioParameter` for every endpoint and credential, Kotest assertions in
    `verify { }`, every step named, a KDoc header stating prerequisites and limitations.
 2. `qalipsis.yml` — the properties with the defaults you confirmed, the exporters you chose (and
    nothing about exporting if you chose none), and the report publishers.

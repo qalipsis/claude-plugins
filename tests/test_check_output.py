@@ -12,7 +12,7 @@ GOOD_SCENARIO = '''
 package io.aeris.qalipsis.checkout
 
 import io.kotest.matchers.shouldBe
-import io.qalipsis.api.annotations.Property
+import io.qalipsis.api.annotations.ScenarioParameter
 import io.qalipsis.api.annotations.Scenario
 import io.qalipsis.api.executionprofile.stages
 import io.qalipsis.api.scenario.scenario
@@ -27,7 +27,7 @@ import java.time.Duration
 class CheckoutScenario {
     @Scenario(name = "checkout-journey", description = "d", version = "1.0")
     fun checkoutJourney(
-        @Property(name = "http.base-url", orElse = "http://localhost:8080") baseUrl: String,
+        @ScenarioParameter("http.base-url", defaultValue = "http://localhost:8080") baseUrl: String,
     ) {
         scenario {
             minionsCount = 200
@@ -151,9 +151,9 @@ def test_detects_steps_without_a_name(tmp_path):
 
 def test_detects_a_property_without_default_missing_from_the_yml(tmp_path):
     scenario = GOOD_SCENARIO.replace(
-        '@Property(name = "http.base-url", orElse = "http://localhost:8080") baseUrl: String,',
-        '@Property(name = "http.base-url", orElse = "http://localhost:8080") baseUrl: String,\n'
-        '        @Property(name = "shop.tenant") tenant: String,',
+        '@ScenarioParameter("http.base-url", defaultValue = "http://localhost:8080") baseUrl: String,',
+        '@ScenarioParameter("http.base-url", defaultValue = "http://localhost:8080") baseUrl: String,\n'
+        '        @ScenarioParameter("shop.tenant") tenant: String,',
     )
     report = check(tmp_path, scenario=scenario, yml="report:\n  export:\n    html:\n      enabled: true\n")
     assert "properties-match-yml" in failed_checks(report)
@@ -237,7 +237,7 @@ def test_per_eval_expectations_are_reported_under_their_own_name(tmp_path):
 
 
 def test_a_comment_that_mentions_secrets_is_not_an_inlined_secret(tmp_path):
-    yml = GOOD_YML + "\n# One entry per @Property of the scenario. No secrets: the API key comes from the environment.\n"
+    yml = GOOD_YML + "\n# One entry per @ScenarioParameter of the scenario. No secrets: the API key comes from the environment.\n"
     assert "secrets-are-placeholders" not in failed_checks(check(tmp_path, yml=yml))
 
 

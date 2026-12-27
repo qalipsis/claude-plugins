@@ -13,9 +13,10 @@ changes. Read `references/dsl-core.md`, then the Kotlin sections of the plugin r
 
 - **Package.** Ask for the Kotlin package in the intent phase, in place of the scenario name
   (suggest one from the user's company and scenario name, e.g. `io.aeris.qalipsis.checkout`).
-- **Properties.** Every URL, host, port, credential and tunable is a `@Property` parameter of the
-  `@Scenario` function. A secret has no `orElse`, so a missing value fails fast, and is written in
-  `qalipsis.yml` as `${ENV_VAR}`; so is any property without default.
+- **Properties.** Every URL, host, port, credential and tunable is a `@ScenarioParameter` parameter
+  of the `@Scenario` function. A credential is a secret: a parameter of type `Secret`, without
+  default, read with `.value` inside the steps, and written in `qalipsis.yml` as
+  `qalipsis.secrets.<key>: ${ENV_VAR}`; any other property without default is written as `${ENV_VAR}`.
 - **HTTP** uses the Netty plugin (`netty().http { }`, `httpWith("<step>")`, `closeHttp("<step>")`),
   the HTTP plugin of QALIPSIS 0.18 no longer exists. The connection is declared once in
   `netty().defaults { httpConnection { url(baseUrl) } }` with `keepConnectionAlive = true`.

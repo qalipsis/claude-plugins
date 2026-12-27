@@ -8,7 +8,7 @@ Where the two disagree, the sources win and the difference is called out.
 ## Contents
 
 - [Scenario skeleton](#scenario-skeleton)
-- [Property injection](#property-injection)
+- [Scenario parameters](#scenario-parameters)
 - [Execution profiles](#execution-profiles)
 - [Plugin defaults](#plugin-defaults)
 - [Step pipeline](#step-pipeline)
@@ -28,7 +28,7 @@ class CheckoutScenario {
 
     @Scenario(name = "checkout-journey", description = "Customer checkout journey", version = "1.0")
     fun checkoutJourney(
-        @Property(name = "http.base-url", orElse = "http://localhost:8080") baseUrl: String,
+        @ScenarioParameter("http.base-url", defaultValue = "http://localhost:8080") baseUrl: String,
     ) {
         scenario {
             minionsCount = 200
@@ -49,20 +49,30 @@ class CheckoutScenario {
 - Scenario classes are instantiated by the Micronaut context, so a scenario can also take
   injected beans (for example `objectMapper: ObjectMapper`) as function parameters.
 
-## Property injection
+## Scenario parameters
 
-`@Property(name, orElse)` applies to value parameters of the `@Scenario` function or of the
-scenario class constructor. `orElse` is the default as a string; omit it and the property
-becomes required, so a missing value fails at startup rather than mid-campaign — which is what
-you want for secrets.
+`@ScenarioParameter(key, defaultValue, description)` applies to value parameters of the
+`@Scenario` function or of the scenario class constructor: it injects the value and declares the
+parameter, so that it can be set when a campaign is configured. Its type comes from the Kotlin
+type (`Int`, `Long` → integer, `Double` → decimal, `Boolean`, `Duration`, otherwise string).
+Without `defaultValue`, the parameter is required and a missing value fails at startup; an
+`Optional<T>` parameter is not required.
+
+A secret is a parameter of type `io.qalipsis.api.scenario.Secret`, without default value. Read
+`secret.value` **inside the steps** (request builders, `map { }`…), never while building the
+scenario: in QALIPSIS Cloud the secrets of the tenant only reach the factories for a campaign.
 
 ```kotlin
 class OrdersScenario(
-    @Property(name = "jdbc.database") private val database: String,       // required
-    @Property(name = "jdbc.password") private val password: String,       // required secret
+    @ScenarioParameter("jdbc.database") private val database: String,       // required
 ) {
     @Scenario("orders")
-    fun orders(@Property(name = "http.base-url", orElse = "http://localhost:8080") url: String) { … }
+    fun orders(
+        @ScenarioParameter("http.base-url", defaultValue = "http://localhost:8080") url: String,
+        @ScenarioParameter("orders.api-token") apiToken: Secret,             // secret
+    ) {
+        // … .addHeader("Authorization", "Bearer ${apiToken.value}") inside the request builder
+    }
 }
 ```
 
@@ -250,7 +260,8 @@ exhausted the context is marked exhausted and only error-processing steps run.
 ## Imports cheat sheet
 
 ```kotlin
-import io.qalipsis.api.annotations.Property
+import io.qalipsis.api.annotations.ScenarioParameter
+import io.qalipsis.api.scenario.Secret
 import io.qalipsis.api.annotations.Scenario
 import io.qalipsis.api.executionprofile.stages
 import io.qalipsis.api.scenario.scenario
