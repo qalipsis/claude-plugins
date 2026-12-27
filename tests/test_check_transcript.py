@@ -135,9 +135,9 @@ Should I turn events, meters or error reporting off on any step?
 SCENARIO = '''
 @Scenario("x")
 fun x(
-    @Property(name = "http.base-url", orElse = "https://shop.acme.io") baseUrl: String,
-    @Property(name = "api.timeout", orElse = "30") timeout: Int,
-    @Property(name = "api.key") key: String,
+    @ScenarioParameter("http.base-url", defaultValue = "https://shop.acme.io") baseUrl: String,
+    @ScenarioParameter("api.timeout", defaultValue = "30") timeout: Int,
+    @ScenarioParameter("api.key") key: String,
 ) {}
 '''
 

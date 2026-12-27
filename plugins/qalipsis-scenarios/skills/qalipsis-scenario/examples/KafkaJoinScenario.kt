@@ -14,8 +14,8 @@ import com.fasterxml.jackson.databind.ObjectMapper
 import io.kotest.matchers.equality.shouldBeEqualToComparingFields
 import io.kotest.matchers.nulls.shouldNotBeNull
 import io.kotest.matchers.shouldBe
-import io.qalipsis.api.annotations.Property
 import io.qalipsis.api.annotations.Scenario
+import io.qalipsis.api.annotations.ScenarioParameter
 import io.qalipsis.api.executionprofile.stages
 import io.qalipsis.api.meters.steps.timer
 import io.qalipsis.api.scenario.scenario
@@ -61,8 +61,8 @@ class KafkaJoinScenario(
         version = "1.0",
     )
     fun deviceStatePropagation(
-        @Property(name = "http.base-url", orElse = "http://localhost:8080") baseUrl: String,
-        @Property(name = "kafka.bootstrap", orElse = "localhost:9092") kafkaBootstrap: String,
+        @ScenarioParameter("http.base-url", defaultValue = "http://localhost:8080") baseUrl: String,
+        @ScenarioParameter("kafka.bootstrap", defaultValue = "localhost:9092") kafkaBootstrap: String,
     ) {
         scenario {
             minionsCount = 200

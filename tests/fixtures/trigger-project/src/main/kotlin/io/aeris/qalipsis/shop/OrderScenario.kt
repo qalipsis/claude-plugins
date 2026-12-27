@@ -1,8 +1,8 @@
 package io.aeris.qalipsis.shop
 
 import io.kotest.matchers.shouldBe
-import io.qalipsis.api.annotations.Property
 import io.qalipsis.api.annotations.Scenario
+import io.qalipsis.api.annotations.ScenarioParameter
 import io.qalipsis.api.executionprofile.stages
 import io.qalipsis.api.scenario.scenario
 import io.qalipsis.api.steps.returns
@@ -19,7 +19,7 @@ class OrderScenario {
 
     @Scenario(name = "post-orders", description = "Posts orders", version = "1.0")
     fun postOrders(
-        @Property(name = "http.base-url", orElse = "http://localhost:8080") baseUrl: String,
+        @ScenarioParameter("http.base-url", defaultValue = "http://localhost:8080") baseUrl: String,
     ) {
         scenario {
             minionsCount = 200

@@ -33,10 +33,10 @@ FOREIGN_ASSERTIONS = ("assertk", "org.junit.jupiter.api.Assertions", "org.assert
 CONNECTION_SETTING = re.compile(r"\b(url\(|address\(|bootstrap\(|connection\s*\{|connect\s*\{)")
 STEP_BLOCK = re.compile(r"\.(netty|kafka|sql|cassandra|mongodb|elasticsearch|influxdb|graphite|"
                         r"redisLettuce|rabbitmq|jms|jakarta)\(\)\s*\n?\s*\.(\w+)\s*(\{|\()")
-PROPERTY = re.compile(r'@Property\(\s*name\s*=\s*"([^"]+)"')
+PROPERTY = re.compile(r'@ScenarioParameter\(\s*(?:key\s*=\s*)?"([^"]+)"')
 HARD_CODED_URL = re.compile(r'"(https?://(?!localhost|127\.0\.0\.1)[^"]+)"')
-# The @Property default is where an endpoint belongs; the annotation's arguments may span lines.
-PROPERTY_ANNOTATION = re.compile(r"@Property\s*\(")
+# The @ScenarioParameter default is where an endpoint belongs; the annotation's arguments may span lines.
+PROPERTY_ANNOTATION = re.compile(r"@ScenarioParameter\s*\(")
 # Identifiers of XML vocabularies (SOAP envelope, XML parser features) are never dialled.
 XML_IDENTIFIER_HOSTS = ("schemas.xmlsoap.org", "www.w3.org", "apache.org/xml", "xml.org/sax", "schemas.microsoft.com", "docs.oasis-open.org", "tempuri.org")
 STAGE_PERCENTAGE = re.compile(r"stage\(\s*(?:minionsPercentage\s*=\s*)?([0-9]+(?:\.[0-9]+)?)")
@@ -100,7 +100,7 @@ def balanced_block(code: str, open_brace: int) -> str:
 
 
 def without_property_annotations(code: str) -> str:
-    """The code without the arguments of `@Property(...)`, whose `orElse` default may be a URL."""
+    """The code without the arguments of `@ScenarioParameter(...)`, whose `defaultValue` may be a URL."""
     parts, cursor = [], 0
     for match in PROPERTY_ANNOTATION.finditer(code):
         if match.start() < cursor:
@@ -220,7 +220,7 @@ def check_scenario(code: str, report: Report) -> None:
     report.add(
         "no-hard-coded-endpoints",
         not hard_coded,
-        "Endpoints must come from @Property, found: " + ", ".join(hard_coded),
+        "Endpoints must come from @ScenarioParameter, found: " + ", ".join(hard_coded),
     )
 
     unnamed = []
@@ -297,11 +297,17 @@ def is_secret_key(key: str) -> bool:
 
 def check_yml(code: str, yml_text: str, report: Report) -> None:
     keys = flatten_yml(yml_text)
-    # A property with an orElse default needs no entry: the default lives in the scenario.
+    # A parameter with a defaultValue needs no entry: the default lives in the scenario.
     required = {
-        match.group(1) for match in re.finditer(r'@Property\(\s*name\s*=\s*"([^"]+)"\s*\)', code)
+        match.group(1): match.group(2)
+        for match in re.finditer(r'@ScenarioParameter\(\s*(?:key\s*=\s*)?"([^"]+)"[^)]*\)\s*\w+\s*:\s*([\w.<>]+)', code)
+        if "defaultValue" not in match.group(0)
     }
-    missing = sorted(key for key in required if key not in keys)
+    # A secret is read from qalipsis.secrets.<key>.
+    missing = sorted(
+        key for key, kind in required.items()
+        if (f"qalipsis.secrets.{key}" if kind == "Secret" else key) not in keys
+    )
     report.add(
         "properties-match-yml",
         not missing,

@@ -35,8 +35,8 @@ CONSENT_REQUEST = re.compile(
     r"|permission|your consent|ok if I)\b[^?]*\b(search|look .* up|research)\b[^?]*\?",
     re.IGNORECASE,
 )
-PROPERTY_ANNOTATION = re.compile(r"@Property\s*\(([^)]*)\)")
-PROPERTY_DEFAULT = re.compile(r'orElse\s*=\s*"([^"]*)"')
+PROPERTY_ANNOTATION = re.compile(r"@ScenarioParameter\s*\(([^)]*)\)")
+PROPERTY_DEFAULT = re.compile(r'defaultValue\s*=\s*"([^"]*)"')
 # The default of a property in scenario.configuration of a declarative scenario, on one line.
 CONFIGURATION_DEFAULT = re.compile(r'^\s+[\w.-]+:\s*\{[^}\n]*\bdefault:\s*"?([^",}\n]+?)"?\s*[,}]', re.MULTILINE)
 ASSISTANT_TURN = re.compile(r"^\s*(Assistant|assistant)\s*:", re.MULTILINE)
@@ -108,7 +108,7 @@ def questions(text: str, with_context: bool = False) -> list[str]:
 
 
 def property_defaults(scenario: str) -> list[str]:
-    """The literal defaults of the scenario's properties (@Property in Kotlin, scenario.configuration
+    """The literal defaults of the scenario's properties (@ScenarioParameter in Kotlin, scenario.configuration
     in YAML); a secret has none."""
     return [
         default

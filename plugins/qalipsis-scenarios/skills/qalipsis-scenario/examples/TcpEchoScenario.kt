@@ -12,8 +12,8 @@ package io.aeris.qalipsis.examples
 
 import io.kotest.matchers.comparables.shouldBeLessThan
 import io.kotest.matchers.nulls.shouldNotBeNull
-import io.qalipsis.api.annotations.Property
 import io.qalipsis.api.annotations.Scenario
+import io.qalipsis.api.annotations.ScenarioParameter
 import io.qalipsis.api.executionprofile.stages
 import io.qalipsis.api.scenario.scenario
 import io.qalipsis.api.steps.map
@@ -39,8 +39,8 @@ class TcpEchoScenario {
 
     @Scenario(name = "tcp-echo", description = "Sends TCP frames on a reused connection", version = "1.0")
     fun tcpEcho(
-        @Property(name = "tcp.host", orElse = "localhost") host: String,
-        @Property(name = "tcp.port", orElse = "2701") port: Int,
+        @ScenarioParameter("tcp.host", defaultValue = "localhost") host: String,
+        @ScenarioParameter("tcp.port", defaultValue = "2701") port: Int,
     ) {
         scenario {
             minionsCount = 200
